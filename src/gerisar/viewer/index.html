@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <style>
+{{style}}
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1 id="program"></h1>
+      <p id="sonuc"></p>
+      <nav aria-label="Adımlar">
+        <button type="button" id="basa" title="Home">Başa</button>
+        <button type="button" id="geri-ustunden" title="Shift + ←">Üstünden geri</button>
+        <button type="button" id="geri" title="←">Geri</button>
+        <output id="adim"></output>
+        <button type="button" id="ileri" title="→">İleri</button>
+        <button type="button" id="ileri-ustunden" title="Shift + →">Üstünden ileri</button>
+        <button type="button" id="sona" title="End">Sona</button>
+      </nav>
+    </header>
+    <canvas id="serit" tabindex="0" role="slider" aria-label="Zaman şeridi"></canvas>
+    <main>
+      <section id="kod-bolumu" aria-labelledby="dosya">
+        <h2 id="dosya"></h2>
+        <div id="kod" tabindex="0" role="region" aria-labelledby="dosya"></div>
+        <div id="cikti-bolumu" hidden>
+          <h2>Çıktı</h2>
+          <pre id="cikti" tabindex="0"></pre>
+        </div>
+      </section>
+      <section id="degerler" aria-label="Değerler"></section>
+      <section id="iz" aria-label="Geçmiş"></section>
+    </main>
+    <script type="text/plain" id="veri">{{data}}</script>
+    <script type="module">
+{{script}}
+    </script>
+  </body>
+</html>

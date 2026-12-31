@@ -1,0 +1,118 @@
+import base64
+import json
+import re
+import subprocess
+import sys
+import zlib
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+pytest_plugins = ["pytester"]
+
+
+def python(folder: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    command = [sys.executable, "-X", "utf8", *arguments]
+    return subprocess.run(command, cwd=folder, capture_output=True, text=True, encoding="utf-8", timeout=60)
+
+
+def run(folder: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    return python(folder, "-m", "gerisar", *arguments)
+
+
+def read(path: Path) -> dict[str, Any]:
+    packed = re.search(r'id="veri">([^<]+)<', path.read_text(encoding="utf-8"))
+    assert packed
+    data: dict[str, Any] = json.loads(zlib.decompress(base64.b64decode(packed[1])))
+    return data
+
+
+def test_program_behaves_as_if_run_by_python(tmp_path: Path) -> None:
+    (tmp_path / "yan.py").write_text("DEGER = 5\n", encoding="utf-8")
+    (tmp_path / "ana.py").write_text(
+        "import sys, json, yan\nprint(__name__, sys.argv, yan.DEGER, __file__.endswith('ana.py'))\n"
+        "json.dumps({'a': 1})\nprint('hata akışı', file=sys.stderr)\nsys.exit(7)\n",
+        encoding="utf-8",
+    )
+    plain = python(tmp_path, "ana.py", "x", "--ac")
+    recorded = run(tmp_path, "ana.py", "x", "--ac")
+    assert plain.stdout == "__main__ ['ana.py', 'x', '--ac'] 5 True\n"
+    assert (recorded.returncode, recorded.stdout) == (plain.returncode, plain.stdout)
+    assert plain.returncode == 7
+    assert recorded.stderr == "hata akışı\ngerisar: 8 adım, ana.gerisar.html\n"
+    data = read(tmp_path / "ana.gerisar.html")
+    assert [each["name"] for each in data["files"]] == ["ana.py", "yan.py"]
+    assert [each[1:] for each in data["output"]] == [
+        ["o", plain.stdout],
+        ["e", "hata akışı\n"],
+    ]
+    assert data["error"] is None
+
+
+def test_error_is_shown_like_python_does(tmp_path: Path) -> None:
+    (tmp_path / "ana.py").write_text("def f():\n    return 1 / 0\nf()\n", encoding="utf-8")
+    plain = python(tmp_path, str(tmp_path / "ana.py"))
+    recorded = run(tmp_path, str(tmp_path / "ana.py"))
+    assert recorded.returncode == 1
+    assert recorded.stderr.startswith(plain.stderr)
+    assert read(tmp_path / "ana.gerisar.html")["error"] == "ZeroDivisionError('division by zero')"
+
+
+def test_module_limit_and_output_path(tmp_path: Path) -> None:
+    package = tmp_path / "paket"
+    package.mkdir()
+    (package / "__init__.py").write_text("", encoding="utf-8")
+    (package / "__main__.py").write_text("t = 0\nfor i in range(1000):\n    t += i\nprint(t)\n", encoding="utf-8")
+    recorded = run(tmp_path, "-c", "kayit/x.html", "--adim", "50", "-m", "paket")
+    assert (recorded.returncode, recorded.stdout) == (0, "499500\n")
+    data = read(tmp_path / "kayit" / "x.html")
+    assert 50 <= len(data["step"]["line"]) <= 100
+    assert data["first"] + len(data["step"]["line"]) == 2006
+
+
+@pytest.mark.parametrize("arguments", [[], ["yok.py"], ["--adim", "0", "a.py"], ["--gizle", "(", "a.py"]])
+def test_wrong_usage(tmp_path: Path, arguments: list[str]) -> None:
+    (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
+    assert run(tmp_path, *arguments).returncode == 2
+
+
+def test_secrets_never_reach_the_file(tmp_path: Path) -> None:
+    (tmp_path / "a.py").write_text(
+        "import os\nparola = os.environ.get('X', 'cok' + 'gizli')\npin = 'dort' + 'hane'\nx = 1\n", encoding="utf-8"
+    )
+    run(tmp_path, "--gizle", "^pin$", "a.py")
+    texts = " ".join(read(tmp_path / "a.gerisar.html")["texts"])
+    assert "cokgizli" not in texts and "dorthane" not in texts
+
+
+def test_block_is_recorded_even_when_it_fails(tmp_path: Path) -> None:
+    (tmp_path / "a.py").write_text(
+        "from gerisar import kaydet\ndef f(x):\n    return 10 / x\nwith kaydet('blok.html'):\n    f(5)\n    f(0)\n",
+        encoding="utf-8",
+    )
+    done = python(tmp_path, "a.py")
+    assert done.returncode == 1 and "ZeroDivisionError" in done.stderr
+    data = read(tmp_path / "blok.html")
+    assert "f" in [name for name, _, _ in data["codes"]]
+    assert data["step"]["kind"].count("h") >= 1
+
+
+def test_pytest_keeps_only_failing_tests(pytester: pytest.Pytester) -> None:
+    pytester.makepyfile("""
+        import pytest
+        def bol(a, b):
+            return a / b
+        def test_gecen():
+            assert bol(4, 2) == 2
+        @pytest.mark.parametrize("b", [1, 0])
+        def test_kalan(b):
+            assert bol(4, b) == 4
+    """)
+    result = pytester.runpytest_subprocess("--gerisar", "-p", "no:cacheprovider")
+    result.assert_outcomes(passed=2, failed=1)
+    saved = list((pytester.path / "gerisar-kayit").iterdir())
+    assert [path.name for path in saved] == ["test_pytest_keeps_only_failing_tests.py-test_kalan[0].html"]
+    data = read(saved[0])
+    assert data["error"] == "ZeroDivisionError('division by zero')"
+    assert {name for name, _, _ in data["codes"]} == {"test_kalan", "bol"}

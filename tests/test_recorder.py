@@ -1,4 +1,5 @@
 import builtins
+import linecache
 from typing import Any
 
 import pytest
@@ -12,6 +13,7 @@ NAME = "<deneme>"
 
 
 def record(source: str, limit: int = 200_000) -> dict[str, Any]:
+    linecache.cache[NAME] = len(source), None, source.splitlines(True), NAME
     recorder = Recorder(lambda path: path == NAME, limit)
     code = compile(source, NAME, "exec")
     recorder.start()
@@ -25,13 +27,18 @@ def record(source: str, limit: int = 200_000) -> dict[str, Any]:
     return export(recorder, NAME)
 
 
+def is_loop(data: dict[str, Any], line: int) -> bool:
+    return data["files"][0]["source"].splitlines()[line - 1].lstrip().startswith("for z")
+
+
 def line_steps(data: dict[str, Any]) -> list[int]:
     """İstisna adımları ve aynı satırın art arda ikinci kez görünmesi dışında kalanlar."""
     call, line, kind = (data["step"][name] for name in ("call", "line", "kind"))
     current: dict[int, int] = {}
     kept = []
     for step in range(len(line)):
-        if kind[step] == "h" or (kind[step] == "s" and current.get(call[step]) == line[step]):
+        repeated = current.get(call[step]) == line[step] and not is_loop(data, line[step])
+        if kind[step] == "h" or (kind[step] == "s" and repeated):
             continue
         current[call[step]] = line[step] if kind[step] == "s" else -1
         kept.append(step)
@@ -39,6 +46,7 @@ def line_steps(data: dict[str, Any]) -> list[int]:
 
 
 def compare(source: str, limit: int = 200_000) -> dict[str, Any]:
+    linecache.cache[NAME] = len(source), None, source.splitlines(True), NAME
     expected = watch(compile(source, NAME, "exec"), {"__name__": "__main__", "__builtins__": builtins}, NAME)
     data = record(source, limit)
     replay = Replay(data)

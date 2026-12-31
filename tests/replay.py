@@ -2,6 +2,7 @@
 şeyi göstermeli. Bu dosya kaydediciden hiçbir şey almaz."""
 
 import collections
+import linecache
 import sys
 from bisect import bisect_right
 from itertools import accumulate
@@ -107,7 +108,8 @@ def watch(code: Any, names: dict[str, Any], filename: str) -> list[tuple[str, in
         elif event == "line":
             failing.discard(id(frame))
             # Liste üretecinin her turu settrace'te yeni satır sayılır, sys.monitoring'de sayılmaz.
-            if current.get(id(frame)) != frame.f_lineno:
+            loop = linecache.getline(filename, frame.f_lineno).lstrip().startswith("for z")
+            if loop or current.get(id(frame)) != frame.f_lineno:
                 note("s", frame)
             current[id(frame)] = frame.f_lineno
         elif event == "return":

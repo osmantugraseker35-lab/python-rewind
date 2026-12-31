@@ -1,7 +1,14 @@
 """Kaydı, izleyicinin okuduğu tek parça veriye çevirir."""
 
+import base64
+import html
+import json
+import linecache
 import platform
+import re
+import zlib
 from bisect import bisect_right
+from importlib.resources import files as package_files
 from itertools import pairwise
 from pathlib import Path
 from typing import Any
@@ -36,9 +43,9 @@ def export(recorder: Recorder, program: str, error: str | None = None) -> dict[s
             texts.append(text)
         return found
 
-    scopes = [
+    scopes: list[list[tuple[str, list[int], list[int]]]] = [
         [
-            [name, steps_apart(steps), [number(each) for each in values]]
+            (name, steps_apart(steps), [number(each) for each in values])
             for name, (steps, values) in recorder.scopes[uid].history.items()
         ]
         for uid in scope_ids
@@ -87,8 +94,7 @@ def export(recorder: Recorder, program: str, error: str | None = None) -> dict[s
         },
         "scopes": [[[name, moved(steps, first), values] for name, steps, values in scope] for scope in scopes],
         "heap": [
-            [kind, how, moved(steps, first), changes]
-            for kind, how, steps, changes in map(heap.__getitem__, range(len(heap)))
+            [name, kind, moved(steps, first), changes] for _, (name, kind, steps, changes) in sorted(heap.items())
         ],
         "texts": texts,
         "output": [[max(step - first, 0), stream, text] for step, stream, text in recorder.output],
@@ -135,7 +141,23 @@ def shorter(name: str) -> str:
 
 
 def source_of(name: str) -> str:
-    try:
-        return Path(name).read_text(encoding="utf-8", errors="replace")
-    except OSError:
-        return ""
+    return "".join(linecache.getlines(name))
+
+
+def page(data: dict[str, Any]) -> str:
+    """Sunucusuz açılan tek HTML dosyası."""
+    viewer = package_files("gerisar") / "viewer"
+    scripts = [(viewer / name).read_text(encoding="utf-8") for name in ("recording.js", "viewer.js")]
+    # Tek dosyada modül aktarımı yok, ikisi arka arkaya yazılır.
+    joined = re.sub(r"^import .*\n|^export ", "", "\n".join(scripts), flags=re.MULTILINE)
+    text = json.dumps(data, separators=(",", ":"))
+    parts = {
+        "title": html.escape(f"{data['program']}: gerisar kaydı"),
+        "style": (viewer / "style.css").read_text(encoding="utf-8"),
+        "script": joined,
+        "data": base64.b64encode(zlib.compress(text.encode(), 9)).decode(),
+    }
+    made = (viewer / "index.html").read_text(encoding="utf-8")
+    for name, part in parts.items():
+        made = made.replace(f"{{{{{name}}}}}", part, 1)
+    return made

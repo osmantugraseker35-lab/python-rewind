@@ -1,5 +1,7 @@
 """Programı satır satır izler, her adımda yalnızca değişeni yazar."""
 
+import ast
+import linecache
 import re
 import sys
 import threading
@@ -22,7 +24,6 @@ from .values import (
     LIMIT,
     MAPPING,
     OPAQUE,
-    SEQUENCE,
     TUPLE,
     atom,
     attributes,
@@ -123,6 +124,7 @@ class Recorder:
         self.partial = 0
 
         self.files: dict[str, bool] = {}
+        self.loops: dict[str, set[int]] = {}
         # Kod nesneleri tutulur ki numaraları başkasına geçmesin.
         self.codes: dict[int, tuple[types.CodeType, int]] = {}
         self.code_list: list[types.CodeType] = []
@@ -151,6 +153,7 @@ class Recorder:
         monitoring.use_tool_id(monitoring.DEBUGGER_ID, "gerisar")
         callbacks: dict[int, Callable[..., object]] = {
             events.LINE: self.on_line,
+            events.JUMP: self.on_jump,
             events.PY_START: self.on_start,
             events.PY_RESUME: self.on_start,
             events.PY_THROW: self.on_throw,
@@ -205,6 +208,37 @@ class Recorder:
             except Exception as error:
                 self.give_up(error)
         return None
+
+    def on_jump(self, code: types.CodeType, start: int, end: int) -> object:
+        """Gövdesi başlığıyla aynı satırdaki döngünün turları satır olayı üretmez."""
+        number = self.code_of(code)
+        if number < 0 or end > start:
+            return monitoring.DISABLE
+        line = next(line for first, last, line in code.co_lines() if first <= end < last)
+        if line not in self.short_loops(code.co_filename):
+            return monitoring.DISABLE
+        with self.lock:
+            try:
+                frame = sys._getframe(1)
+                call = self.active.get(id(frame)) or self.enter(frame, number)
+                self.look(call, frame, self.add(call, line, LINE), ())
+            except Exception as error:
+                self.give_up(error)
+        return None
+
+    def short_loops(self, name: str) -> set[int]:
+        found = self.loops.get(name)
+        if found is None:
+            try:
+                tree = ast.parse("".join(linecache.getlines(name)))
+            except SyntaxError:
+                tree = ast.Module([], [])
+            found = self.loops[name] = {
+                node.lineno
+                for node in ast.walk(tree)
+                if isinstance(node, (ast.For, ast.AsyncFor, ast.While)) and node.body[0].lineno == node.lineno
+            }
+        return found
 
     def on_start(self, code: types.CodeType, _offset: int) -> object:
         number = self.code_of(code)

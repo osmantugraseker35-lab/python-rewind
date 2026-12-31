@@ -118,6 +118,7 @@ class Writer:
                 f"{a}.sort()",
                 f"{a}.setdefault({n}, []).append({b})",
                 f"raise ValueError({n})",
+                f"for z in range({abs(n)}): {a}.append(z); {b} = [z, {b}]",
                 f"{a}.rotate(1)",
                 f"{a} = [{b}[0], {b}][::-1]",
             ]
