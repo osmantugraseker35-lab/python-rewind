@@ -207,7 +207,6 @@ def isle(ad):
 isler = [threading.Thread(target=isle, args=(ad,)) for ad in "xyz"]
 for each in isler:
     each.start()
-for each in isler:
     each.join()
 """)
     names = [data["codes"][call[0]][0] for call in data["calls"]]

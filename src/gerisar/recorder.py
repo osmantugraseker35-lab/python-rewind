@@ -1,6 +1,7 @@
 """Programı satır satır izler, her adımda yalnızca değişeni yazar."""
 
 import ast
+import itertools
 import linecache
 import re
 import sys
@@ -115,6 +116,8 @@ class Recorder:
         self.limit = limit
         self.secret = re.compile(secret, re.IGNORECASE)
         self.lock = threading.Lock()
+        self.local = threading.local()
+        self.threads = itertools.count()
         self.failure: BaseException | None = None
 
         self.first = 0
@@ -208,6 +211,13 @@ class Recorder:
             except Exception as error:
                 self.give_up(error)
         return None
+
+    def thread(self) -> int:
+        """`get_ident` biten iş parçacığının numarasını yenisine verebiliyor."""
+        found: int | None = getattr(self.local, "number", None)
+        if found is None:
+            found = self.local.number = next(self.threads)
+        return found
 
     def on_jump(self, code: types.CodeType, start: int, end: int) -> object:
         """Gövdesi başlığıyla aynı satırdaki döngünün turları satır olayı üretmez."""
@@ -313,12 +323,10 @@ class Recorder:
             module = held[1]
             code = frame.f_code
             if frame.f_locals is names:
-                call = Call(len(self.calls), number, module, module, (), threading.get_ident())
+                call = Call(len(self.calls), number, module, module, (), self.thread())
             else:
                 used = {name for name in code.co_names if name in names and not isinstance(names[name], DEFINITIONS)}
-                call = Call(
-                    len(self.calls), number, self.scope(), module, (*used, *self.stored[number]), threading.get_ident()
-                )
+                call = Call(len(self.calls), number, self.scope(), module, (*used, *self.stored[number]), self.thread())
             self.calls.append(call)
             self.active[id(frame)] = call
         parent = frame.f_back
