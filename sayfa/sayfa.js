@@ -83,7 +83,7 @@ const kept = keeper({
     stop();
     title(name);
     edit(program);
-    say('Çalıştırınca kaydı açılır.');
+    say((document.documentElement.lang === "en" ? "Run the program to view its recording." : 'Çalıştırınca kaydı açılır.'));
   },
   toFile: (program) => program.source,
   fromFile: (text) => ({ source: text, input: '' }),
@@ -120,7 +120,7 @@ function forgetDraft() {
 }
 
 form.addEventListener('input', () => {
-  if (shown) title('Senin yazdığın');
+  if (shown) title((document.documentElement.lang === "en" ? "Your code" : 'Senin yazdığın'));
   if (location.hash) history.replaceState(null, '', location.pathname);
   try {
     localStorage.setItem(DRAFT, JSON.stringify(written()));
@@ -170,17 +170,17 @@ share.addEventListener('click', async () => {
   } catch {
     copied = false;
   }
-  share.textContent = copied ? 'Kopyalandı' : 'Adresi elle kopyala';
-  setTimeout(() => (share.textContent = 'Bağlantıyı kopyala'), 2000);
+  share.textContent = copied ? (document.documentElement.lang === "en" ? "Copied" : 'Kopyalandı') : 'Adresi elle kopyala';
+  setTimeout(() => (share.textContent = (document.documentElement.lang === "en" ? "Copy link" : 'Bağlantıyı kopyala')), 2000);
 });
 
 const shared = await fromHash(location.hash);
 const last = draft();
 await choose(example.value);
 if (shared ?? last) {
-  title(shared ? 'Paylaşılan program' : 'Son yazdığın');
+  title(shared ? (document.documentElement.lang === "en" ? "Shared program" : 'Paylaşılan program') : (document.documentElement.lang === "en" ? "Last edited" : 'Son yazdığın'));
   edit(shared ?? last);
-  say('Çalıştırınca kaydı açılır.');
+  say((document.documentElement.lang === "en" ? "Run the program to view its recording." : 'Çalıştırınca kaydı açılır.'));
 }
 
 find('don').addEventListener('click', () => {
@@ -205,10 +205,10 @@ function start() {
   const made = new Worker('isci.js', { type: 'module' });
   made.addEventListener('message', ({ data }) => {
     if (data.ready) {
-      say('Çalışıyor.');
+      say((document.documentElement.lang === "en" ? "Running." : 'Çalışıyor.'));
       timer = setTimeout(() => {
         stop();
-        say('Kod durmadı, çalışması kesildi.', true);
+        say((document.documentElement.lang === "en" ? "Execution timed out." : 'Kod durmadı, çalışması kesildi.'), true);
       }, PATIENCE);
       return;
     }
@@ -222,7 +222,7 @@ function start() {
   made.addEventListener('error', (event) => {
     event.preventDefault();
     stop();
-    say('Python yüklenemedi. Bağlantını denetleyip yeniden çalıştır.', true);
+    say((document.documentElement.lang === "en" ? "Could not load Python. Check your connection and try again." : 'Python yüklenemedi. Bağlantını denetleyip yeniden çalıştır.'), true);
   });
   return made;
 }
@@ -230,7 +230,7 @@ function start() {
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   run.disabled = running = true;
-  say(worker ? 'Çalışıyor.' : 'Python iniyor.');
+  say(worker ? (document.documentElement.lang === "en" ? "Running." : 'Çalışıyor.') : 'Python iniyor.');
   worker ??= start();
   worker.postMessage(written());
 });

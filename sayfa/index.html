@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>gerisar: Python programını geriye sar</title>
+    <title>Python Rewind</title>
     <meta name="description" content="Python programını satır satır kaydeder, çalışmasını ileri geri sardırır. Bir değişkeni hangi satırın ne zaman değiştirdiğini gösterir.">
     <link rel="canonical" href="https://osmantugraseker35-lab.github.io/gerisar/">
     <meta property="og:type" content="website">
@@ -83,5 +83,71 @@
         <output id="durum">Kod tarayıcında çalışır, hiçbir yere gönderilmez. İlk çalıştırmada 13 MB Python iner.</output>
       </div>
     </form>
-  </body>
+  <script>
+(() => {
+    const key = 'python-rewind:language';
+    const url = new URL(location.href);
+    const requested = url.searchParams.get('lang');
+    let saved;
+    try { saved = localStorage.getItem(key); } catch {}
+    const lang = (requested === 'en' || requested === 'tr' ? requested : saved) === 'tr' ? 'tr' : 'en';
+    document.documentElement.lang = lang;
+    const labels = {
+  "gerisar: Python programını geriye sar": "Python Rewind",
+  "gerisar": "Python Rewind",
+  "Python programını satır satır kaydeder, sonra ileri geri sardırır. Bir değişkene tıkla, onu değiştiren satırlar sıralansın.": "Record Python execution line by line and step backward or forward. Click a variable to see which lines changed it.",
+  "Örnek": "Example",
+  "Kasa neden eksiye düştü?": "Why did the balance go negative?",
+  "Notlar neden karışıyor?": "Why are grades mixed up?",
+  "Kabarcık sıralaması": "Bubble sort",
+  "Labirentte arama": "Maze search",
+  "Kodu değiştir": "Edit code",
+  "Kaydı indir": "Download recording",
+  "VS Code ve Visual Studio’da kullan": "Use with VS Code and Visual Studio",
+  "Güvendiğin .py dosyasını aç. Program bilgisayarında çalışır, kayıt tarayıcıda açılır. Node.js 24+ ve Python 3.12+ gerekir.": "Open a trusted .py file. It runs locally and the recording opens in your browser. Requires Node.js 24+ and Python 3.12+.",
+  "VS Code’da sağ tıkla ve “GeriSar: Python dosyasını çalıştır ve kaydı aç” komutunu seç. Visual Studio’da Araçlar → Harici Araçlar menüsüne GeriSar komutunu ekle.": "Right-click in VS Code and select “GeriSar: Python dosyasını çalıştır ve kaydı aç”. In Visual Studio, add GeriSar under Tools → External Tools.",
+  "Kurulum": "Installation",
+  "Python kodu": "Python code",
+  "Girdi": "Input",
+  "satır satır buradan okur)": "reads one line at a time)",
+  "Çalıştır": "Run",
+  "Geri dön": "Back",
+  "Bağlantıyı kopyala": "Copy link",
+  "Kod tarayıcında çalışır, hiçbir yere gönderilmez. İlk çalıştırmada 13 MB Python iner.": "Code runs locally in your browser. The first run downloads 13 MB of Python.",
+  "Programın kaydı": "Program recording",
+  "Koyu tema": "Dark theme",
+  "Açık tema": "Light theme"
+};
+    if (lang === 'en') {
+      const translate = value => {
+        const text = value.trim();
+        return Object.hasOwn(labels, text) ? value.replace(text, () => labels[text]) : value;
+      };
+      const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) {
+        const node = walker.currentNode;
+        if (!node.parentElement.closest('script,style,pre,code,textarea,[contenteditable]')) node.data = translate(node.data);
+      }
+      for (const attr of ['aria-label','title','placeholder','data-koyu','data-acik']) {
+        for (const el of document.querySelectorAll('[' + attr + ']')) el.setAttribute(attr, translate(el.getAttribute(attr)));
+      }
+    }
+    const theme = document.querySelector('#tema, button.tema, #theme');
+    if (!theme) return;
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.className = theme.classList.contains('plain') ? 'plain' : 'language-switch';
+    button.textContent = lang === 'en' ? 'Türkçe' : 'English';
+    button.lang = lang === 'en' ? 'tr' : 'en';
+    button.onclick = () => {
+      const next = button.lang;
+      try { localStorage.setItem(key, next); } catch {}
+      const current = new URL(location.href);
+      current.searchParams.set('lang', next);
+      location.assign(current.href);
+    };
+    theme.before(button);
+  })();
+</script>
+</body>
 </html>
