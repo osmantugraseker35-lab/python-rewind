@@ -1,7 +1,14 @@
 import { GONE, RESULT, Recording, filter, highlight, last } from './recording.js';
 
 const find = (id) => document.getElementById(id);
-const count = (number) => number.toLocaleString('tr');
+// Kayıt iki dillidir, dili belgenin `lang` değeri seçer.
+const english = document.documentElement.lang === 'en';
+const say = (tr, en) => (english ? en : tr);
+const count = (number) => number.toLocaleString(say('tr', 'en'));
+/** "3. satır" ya da "line 3". */
+const lineName = (line) => say(`${line}. satır`, `line ${line}`);
+/** Kaydın içinde yazılı gelen Türkçe birimler. */
+const worded = (text) => (english ? text.replace(/(-?)(\d+) bitlik sayı/g, '$1$2-bit number').replace(/\((\d+) bayt\)/g, '($1 bytes)') : text);
 
 function make(tag, className = '', ...children) {
   const element = document.createElement(tag);
@@ -90,7 +97,7 @@ function followName(scope, name, path, label) {
 }
 
 function followLine(file, line) {
-  follow('satır', { id: `${file}:${line}`, label: `${line}. satır`, events: (recording.hits(file).get(line) ?? []).map((at) => ({ step: at, value: GONE })) });
+  follow('satır', { id: `${file}:${line}`, label: lineName(line), events: (recording.hits(file).get(line) ?? []).map((at) => ({ step: at, value: GONE })) });
 }
 
 function refresh() {
@@ -113,7 +120,7 @@ function showFile(file) {
     const line = i + 1;
     const times = hits.get(line)?.length ?? 0;
     const number = times ? button('no', String(line), () => followLine(file, line)) : make('span', 'no', String(line));
-    if (times) number.title = `${count(times)} kez çalıştı`;
+    if (times) number.title = say(`${count(times)} kez çalıştı`, `ran ${count(times)} ${times === 1 ? 'time' : 'times'}`);
     return make('div', times ? 'satir' : 'satir calismadi', number, make('code', '', ...parts.map(([kind, text]) => (kind ? make('span', kind, text) : text))), make('span', 'notlar'));
   }));
 }
@@ -132,13 +139,13 @@ function renderCode() {
   if (before >= 0 && recording.file(before) === file && changed.length) {
     const done = code.children[recording.line[before] - 1];
     done?.classList.add('biten');
-    done?.lastChild.append(...changed.slice(0, 4).map(([name, text]) => make('span', '', `${name} = ${text}`)));
+    done?.lastChild.append(...changed.slice(0, 4).map(([name, text]) => make('span', '', `${name} = ${worded(text)}`)));
   }
   if (!now) return;
   now.classList.add('siradaki');
   now.classList.toggle('hatali', kind === 'h');
   const result = kind === 's' ? null : resultAt(step);
-  if (result !== null) now.lastChild.append(make('span', 'sonuc', `${{ d: 'döndü', v: 'verdi', h: 'hata' }[kind]}: ${recording.show(result, step, 90)}`));
+  if (result !== null) now.lastChild.append(make('span', 'sonuc', `${say({ d: 'döndü', v: 'verdi', h: 'hata' }, { d: 'returned', v: 'yielded', h: 'raised' })[kind]}: ${worded(recording.show(result, step, 90))}`));
   const box = code.getBoundingClientRect();
   const place = now.getBoundingClientRect();
   if (place.top < box.top + 40 || place.bottom > box.bottom - 60) code.scrollTop += place.top - box.top - box.height / 3;
@@ -173,7 +180,7 @@ function renderValues() {
   const stack = recording.stack(step);
   const shown = stack.length > 9 ? [...stack.slice(0, 6), null, ...stack.slice(-2)] : stack;
   find('degerler').replaceChildren(...shown.map((frame, i) => {
-    if (!frame) return make('p', 'atlanan', `… ${count(stack.length - 8)} çağrı daha`);
+    if (!frame) return make('p', 'atlanan', say(`… ${count(stack.length - 8)} çağrı daha`, `… ${count(stack.length - 8)} more calls`));
     const { code: called, scope, module } = recording.calls[frame.call];
     const at = frame.step ?? step;
     const name = called.name === '<module>' ? recording.files[called.file].name : called.name;
@@ -181,14 +188,14 @@ function renderValues() {
     const rows = recording.variables(scope, step).filter(([, value]) => recording.texts[value][0] !== 'd').map(([each, value]) => row(scope, each, [], value, each));
     if (i === 0) {
       const result = resultAt(step);
-      if (result !== null) rows.push(make('div', 'deger donen', make('span', 'ad', { d: 'dönen değer', v: 'verilen değer', h: 'istisna' }[recording.kind[step]]), make('span', 'yazi', recording.show(result, step, 200))));
+      if (result !== null) rows.push(make('div', 'deger donen', make('span', 'ad', say({ d: 'dönen değer', v: 'verilen değer', h: 'istisna' }, { d: 'return value', v: 'yielded value', h: 'exception' })[recording.kind[step]]), make('span', 'yazi', worded(recording.show(result, step, 200)))));
       if (scope !== module) {
         const globals = recording.variables(module, step).filter(([, , since]) => since === step);
         rows.push(...globals.filter(([, value]) => recording.texts[value][0] !== 'd').map(([each, value]) => row(module, each, [], value, each)));
       }
     }
-    const heading = make('h2', '', title, make('span', 'yer', `${recording.line[at]}. satır`));
-    return make('div', i === 0 ? 'cerceve ustteki' : 'cerceve', heading, ...(rows.length ? rows : [make('p', 'bos', 'Değişken yok.')]));
+    const heading = make('h2', '', title, make('span', 'yer', lineName(recording.line[at])));
+    return make('div', i === 0 ? 'cerceve ustteki' : 'cerceve', heading, ...(rows.length ? rows : [make('p', 'bos', say('Değişken yok.', 'No variables.'))]));
   }));
 }
 
@@ -202,19 +209,19 @@ function row(scope, name, path, value, label, full = label) {
       if (!opened.delete(id)) opened.add(id);
       renderValues();
     });
-    toggle.setAttribute('aria-label', `${full} içeriği`);
+    toggle.setAttribute('aria-label', say(`${full} içeriği`, `Contents of ${full}`));
     toggle.setAttribute('aria-expanded', String(opened.has(id)));
     line.append(toggle);
   }
   const title = button('ad', label, () => followName(scope, name, path, full));
   title.setAttribute('aria-pressed', String(subject?.id === id));
-  const text = recording.show(value, step);
+  const text = worded(recording.show(value, step));
   const wide = items.length > 0 && opened.has(id);
-  line.append(title, make('span', wide ? 'yazi yer' : 'yazi', wide ? `${recording.heap[object].type}, ${count(items.length + omitted)} öğe` : text));
+  line.append(title, make('span', wide ? 'yazi yer' : 'yazi', wide ? `${recording.heap[object].type}, ${count(items.length + omitted)} ${say('öğe', 'items')}` : text));
   const old = step > 0 ? previous(scope, name, path) : null;
-  if (old !== null && old !== text && !wide) {
+  if (old !== null && worded(old) !== text && !wide) {
     line.classList.add('degisti');
-    if (object === null || old.length < 40) line.append(make('span', 'eski', `${old} idi`));
+    if (object === null || old.length < 40) line.append(make('span', 'eski', say(`${old} idi`, `was ${worded(old)}`)));
   }
   if (!wide) return line;
   const { kind } = recording.heap[object];
@@ -222,7 +229,7 @@ function row(scope, name, path, value, label, full = label) {
     const short = kind === 'k' ? recording.show(key, step, 30) : kind === 'n' ? recording.texts[key].slice(1) : String(key);
     return row(scope, name, [...path, key], item, short, kind === 'n' ? `${full}.${short}` : `${full}[${short}]`);
   });
-  if (items.length + omitted > inner.length) inner.push(make('p', 'atlanan', `… ${count(items.length + omitted - inner.length)} öğe daha`));
+  if (items.length + omitted > inner.length) inner.push(make('p', 'atlanan', say(`… ${count(items.length + omitted - inner.length)} öğe daha`, `… ${count(items.length + omitted - inner.length)} more items`)));
   return make('div', 'acik', line, make('div', 'icerik', ...inner));
 }
 
@@ -246,8 +253,8 @@ function previous(scope, name, path) {
 
 const trail = find('iz');
 const search = make('input');
-Object.assign(search, { type: 'search', placeholder: '< 0, == None ya da metin' });
-search.setAttribute('aria-label', 'Geçmişi süz');
+Object.assign(search, { type: 'search', placeholder: say('< 0, == None ya da metin', '< 0, == None or text') });
+search.setAttribute('aria-label', say('Geçmişi süz', 'Filter history'));
 search.addEventListener('input', () => {
   query = search.value;
   refresh();
@@ -257,35 +264,35 @@ search.addEventListener('input', () => {
 
 function renderTrail() {
   if (!subject) {
-    trail.replaceChildren(make('h2', '', 'Geçmiş'), make('p', '', 'Bir değişkene tıkla, bütün değerleri ve onları yazan satırlar burada sıralansın. Satır numarasına tıklarsan o satırın her çalışması gelir.'));
+    trail.replaceChildren(make('h2', '', say('Geçmiş', 'History')), make('p', '', say('Bir değişkene tıkla, bütün değerleri ve onları yazan satırlar burada sıralansın. Satır numarasına tıklarsan o satırın her çalışması gelir.', 'Click a variable to list all its values and the lines that wrote them. Click a line number to list every time that line ran.')));
     return;
   }
   const { shown, steps, label, kind, events } = subject;
   const at = last(steps, step);
   const from = Math.max(0, Math.min(at - 20, shown.length - 60));
-  const total = kind === 'ad' ? `${count(events.length)} değer` : `${count(events.length)} kez çalıştı`;
+  const total = kind === 'ad' ? say(`${count(events.length)} değer`, `${count(events.length)} values`) : say(`${count(events.length)} kez çalıştı`, `ran ${count(events.length)} times`);
   const rows = shown.slice(from, from + 60).map((event, i) => {
     const line = recording.writer(event.step);
-    const text = kind === 'ad' ? recording.show(event.value, event.step, 60) : recording.calls[recording.call[event.step]].code.name;
-    const place = kind === 'ad' && line >= 0 ? `${recording.line[line]}. satır` : `adım ${count(event.step + 1)}`;
+    const text = kind === 'ad' ? worded(recording.show(event.value, event.step, 60)) : recording.calls[recording.call[event.step]].code.name;
+    const place = kind === 'ad' && line >= 0 ? lineName(recording.line[line]) : say(`adım ${count(event.step + 1)}`, `step ${count(event.step + 1)}`);
     const entry = button('an', '', () => go(event.step));
     entry.append(make('span', 'yer', place), make('span', 'yazi', text));
     if (from + i === at) entry.setAttribute('aria-current', 'true');
     return make('li', '', entry);
   });
   const list = make('ol', '', ...rows);
-  if (from > 0) list.prepend(make('li', 'atlanan', `… önce ${count(from)} tane daha`));
-  if (shown.length > from + 60) list.append(make('li', 'atlanan', `… sonra ${count(shown.length - from - 60)} tane daha`));
-  const back = button('', 'Önceki', () => jump(-1));
-  const forward = button('', 'Sonraki', () => jump(1));
-  back.title = 'Virgül';
-  forward.title = 'Nokta';
+  if (from > 0) list.prepend(make('li', 'atlanan', say(`… önce ${count(from)} tane daha`, `… ${count(from)} more before`)));
+  if (shown.length > from + 60) list.append(make('li', 'atlanan', say(`… sonra ${count(shown.length - from - 60)} tane daha`, `… ${count(shown.length - from - 60)} more after`)));
+  const back = button('', say('Önceki', 'Previous'), () => jump(-1));
+  const forward = button('', say('Sonraki', 'Next'), () => jump(1));
+  back.title = say('Virgül', 'Comma');
+  forward.title = say('Nokta', 'Period');
   back.disabled = !(at > 0 || (at === 0 && steps[0] !== step));
   forward.disabled = at + 1 >= steps.length;
   const head = make('h2', '', make('span', '', label), make('span', 'yer', query ? `${count(shown.length)} / ${total}` : total));
   const focused = document.activeElement === search;
   const controls = make('div', 'gezin', back, forward, ...(kind === 'ad' ? [search] : []));
-  trail.replaceChildren(make('div', 'ust', head, controls), shown.length ? list : make('p', '', 'Uyan değer yok.'));
+  trail.replaceChildren(make('div', 'ust', head, controls), shown.length ? list : make('p', '', say('Uyan değer yok.', 'No matching values.')));
   if (search.value !== query) search.value = query;
   if (focused) search.focus();
   const current = list.querySelector('[aria-current]');
@@ -457,7 +464,7 @@ function drawStrip() {
   strip.setAttribute('aria-valuemin', '1');
   strip.setAttribute('aria-valuemax', String(recording.length));
   strip.setAttribute('aria-valuenow', String(step + 1));
-  strip.setAttribute('aria-valuetext', `Adım ${step + 1}, ${recording.calls[recording.call[step]].code.name}, ${recording.line[step]}. satır`);
+  strip.setAttribute('aria-valuetext', `${say('Adım', 'Step')} ${step + 1}, ${recording.calls[recording.call[step]].code.name}, ${lineName(recording.line[step])}`);
 }
 
 /** Bir pikselde çok adım varken en sığ ve en derin çağrının arası taranır, üst kenarı çizilir. */
@@ -500,7 +507,7 @@ function numbers(events) {
 }
 
 function short(number) {
-  return number.toLocaleString('tr', { maximumSignificantDigits: 6 });
+  return number.toLocaleString(say('tr', 'en'), { maximumSignificantDigits: 6 });
 }
 
 const under = (event) => {
@@ -545,10 +552,21 @@ function render() {
   });
 }
 
+// Şablondaki yazılar Türkçe.
+if (english) {
+  document.title = `${recording.program}: Python Rewind recording`;
+  const words = { basa: 'Start', 'geri-ustunden': 'Back over', geri: 'Back', ileri: 'Forward', 'ileri-ustunden': 'Forward over', sona: 'End' };
+  for (const [id, word] of Object.entries(words)) find(id).textContent = word;
+  document.querySelector('nav').setAttribute('aria-label', 'Steps');
+  strip.setAttribute('aria-label', 'Timeline');
+  find('degerler').setAttribute('aria-label', 'Values');
+  trail.setAttribute('aria-label', 'History');
+  find('cikti-bolumu').querySelector('h2').textContent = 'Output';
+}
 find('program').textContent = recording.program;
-const notes = [recording.error ? `${recording.error} ile bitti.` : 'Hatasız bitti.'];
-if (recording.first) notes.push(`Yalnızca son ${count(recording.length)} adım tutuldu, önceki ${count(recording.first)} adım atıldı.`);
-if (recording.partial) notes.push(`${count(recording.partial)} adımda bütün nesnelere bakılamadı.`);
+const notes = [recording.error ? say(`${recording.error} ile bitti.`, `Ended with ${recording.error}.`) : say('Hatasız bitti.', 'Finished without errors.')];
+if (recording.first) notes.push(say(`Yalnızca son ${count(recording.length)} adım tutuldu, önceki ${count(recording.first)} adım atıldı.`, `Only the last ${count(recording.length)} steps were kept; ${count(recording.first)} earlier steps were dropped.`));
+if (recording.partial) notes.push(say(`${count(recording.partial)} adımda bütün nesnelere bakılamadı.`, `Not every object could be inspected in ${count(recording.partial)} steps.`));
 find('sonuc').textContent = notes.join(' ');
 find('sonuc').classList.toggle('hata', Boolean(recording.error));
 go(recording.error && recording.failure() >= 0 ? recording.failure() : recording.length - 1);

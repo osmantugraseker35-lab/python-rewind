@@ -45,12 +45,12 @@ export function keeper({ key, extension, accept, suggest, current, open, toFile,
     try {
       localStorage.setItem(prefix + as, JSON.stringify({ time: Date.now(), value: current() }));
     } catch {
-      throw new Error((english ? 'Your browser could not save this item. You can download it as a file.' : 'Tarayıcı kaydedemedi. Dosya olarak indirebilirsin.'));
+      throw new Error(t('Tarayıcı kaydedemedi. Dosya olarak indirebilirsin.'));
     }
     name = as;
     settled = now();
-    saveButton.textContent = (english ? 'Saved' : 'Kaydedildi');
-    setTimeout(() => (saveButton.textContent = (english ? 'Save' : 'Kaydet')), 1500);
+    saveButton.textContent = t('Kaydedildi');
+    setTimeout(() => (saveButton.textContent = t('Kaydet')), 1500);
   };
   const free = () => {
     const taken = new Set(list().map((item) => item.name));
@@ -83,14 +83,14 @@ export function keeper({ key, extension, accept, suggest, current, open, toFile,
     input.maxLength = 80;
     const problem = make('p');
     problem.setAttribute('role', 'alert');
-    const submit = button((english ? 'Save' : 'Kaydet'), () => {}, 'asil');
+    const submit = button(t('Kaydet'), () => {}, 'asil');
     submit.type = 'submit';
     const taken = new Set(list().map((item) => item.name));
     const look = () => {
-      problem.textContent = taken.has(input.value.trim()) && input.value.trim() !== name ? (english ? 'Saving will overwrite the existing item with this name.' : 'Bu adda bir kayıt var, onun yerine geçer.') : '';
+      problem.textContent = taken.has(input.value.trim()) && input.value.trim() !== name ? t('Bu adda bir kayıt var, onun yerine geçer.') : '';
     };
     input.addEventListener('input', look);
-    const form = make('form', make('label', (english ? 'Name ' : 'Adı '), input), problem, row(submit, button((english ? 'Cancel' : 'Vazgeç'), () => close()), button((english ? 'Download as a file' : 'Dosya olarak indir'), download)));
+    const form = make('form', make('label', t('Adı '), input), problem, row(submit, button(t('Vazgeç'), () => close()), button(t('Dosya olarak indir'), download)));
     form.addEventListener('submit', (event) => {
       event.preventDefault();
       if (!input.value.trim()) return;
@@ -102,7 +102,7 @@ export function keeper({ key, extension, accept, suggest, current, open, toFile,
         problem.textContent = (error).message;
       }
     });
-    const close = show((english ? 'Save' : 'Kaydet'), form, make('p', (english ? 'Saved in this browser only. Nothing is uploaded.' : 'Bu tarayıcıda saklanır, hiçbir yere gönderilmez.')));
+    const close = show(t('Kaydet'), form, make('p', t('Bu tarayıcıda saklanır, hiçbir yere gönderilmez.')));
     input.select();
   };
   const save = (after) => {
@@ -118,12 +118,12 @@ export function keeper({ key, extension, accept, suggest, current, open, toFile,
   const leave = (next) => {
     if (now() === settled) return next();
     const close = show(
-      (english ? 'Save changes?' : 'Yazdığını kaydedelim mi?'),
-      make('p', (english ? 'Unsaved changes will be lost.' : 'Kaydetmezsen geri gelmez.')),
+      t('Yazdığını kaydedelim mi?'),
+      make('p', t('Kaydetmezsen geri gelmez.')),
       row(
-        button((english ? 'Save' : 'Kaydet'), () => (close(), save(next)), 'asil'),
-        button((english ? 'Discard changes' : 'Kaydetme'), () => (close(), next())),
-        button((english ? 'Cancel' : 'Vazgeç'), () => close()),
+        button(t('Kaydet'), () => (close(), save(next)), 'asil'),
+        button(t('Kaydetme'), () => (close(), next())),
+        button(t('Vazgeç'), () => close()),
       ),
     );
   };
@@ -160,9 +160,9 @@ export function keeper({ key, extension, accept, suggest, current, open, toFile,
     const items = list();
     const lines = items.map((item) => {
       const when = new Date(item.time).toLocaleString(english ? 'en' : 'tr', { dateStyle: 'medium', timeStyle: 'short', ...(english ? {} : { timeZone: 'Europe/Istanbul' }) });
-      const remove = button((english ? 'Delete' : 'Sil'), () => {
-        if (remove.textContent === (english ? 'Delete' : 'Sil')) {
-          remove.textContent = (english ? 'Confirm deletion' : 'Silinsin mi?');
+      const remove = button(t('Sil'), () => {
+        if (remove.textContent === t('Sil')) {
+          remove.textContent = t('Silinsin mi?');
           return;
         }
         localStorage.removeItem(prefix + item.name);
@@ -170,7 +170,7 @@ export function keeper({ key, extension, accept, suggest, current, open, toFile,
         close();
         askOpen();
       });
-      const choose = button((english ? 'Open' : 'Aç'), () => {
+      const choose = button(t('Aç'), () => {
         close();
         leave(() => {
           open(item.value, item.name);
@@ -180,21 +180,21 @@ export function keeper({ key, extension, accept, suggest, current, open, toFile,
       return make('li', make('span', make('b', item.name), make('small', when)), row(choose, remove));
     });
     const close = show(
-      (english ? 'Open' : 'Aç'),
-      lines.length > 0 ? make('ul', ...lines) : make('p', (english ? 'No saved items yet. Select Save to keep your work here.' : 'Daha kaydettiğin bir şey yok. “Kaydet” ile sakladıkların burada durur.')),
+      t('Aç'),
+      lines.length > 0 ? make('ul', ...lines) : make('p', t('Daha kaydettiğin bir şey yok. “Kaydet” ile sakladıkların burada durur.')),
       row(
-        button((english ? 'Open a local file' : 'Bilgisayardan dosya aç'), () => (close(), picker.click())),
-        button((english ? 'Close' : 'Kapat'), () => close()),
+        button(t('Bilgisayardan dosya aç'), () => (close(), picker.click())),
+        button(t('Kapat'), () => close()),
       ),
     );
   };
 
-  const saveButton = button((english ? 'Save' : 'Kaydet'), () => save());
+  const saveButton = button(t('Kaydet'), () => save());
   saveButton.title = 'Ctrl+S';
   document.addEventListener('keydown', (event) => {
     if (!(event.ctrlKey || event.metaKey) || event.altKey || event.key.toLowerCase() !== 's') return;
     event.preventDefault();
     if (!document.querySelector('dialog[open]')) save();
   });
-  return { buttons: [saveButton, button((english ? 'Open' : 'Aç'), askOpen)], leave, forget: () => settle(null) };
+  return { buttons: [saveButton, button(t('Aç'), askOpen)], leave, forget: () => settle(null) };
 }

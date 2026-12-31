@@ -54,7 +54,8 @@ function title(name) {
 
 async function choose(chosen) {
   shown = example.value = chosen;
-  const [page, source] = await Promise.all([`${chosen}.html`, `ornekler/${chosen}.py`].map(async (path) => (await fetch(path)).text()));
+  const english = document.documentElement.lang === 'en';
+  const [page, source] = await Promise.all([`${chosen}${english ? '.en' : ''}.html`, `ornekler/${english ? 'en/' : ''}${chosen}.py`].map(async (path) => (await fetch(path)).text()));
   if (chosen !== example.value) return;
   open(page);
   code.value = source;
@@ -77,13 +78,13 @@ const kept = keeper({
   key: 'gerisar',
   extension: '.py',
   accept: '.py,.txt,text/plain',
-  suggest: document.documentElement.lang === 'en' ? 'my-program' : 'programım',
+  suggest: t('programım'),
   current: written,
   open: (program, name) => {
     stop();
     title(name);
     edit(program);
-    say((document.documentElement.lang === "en" ? "Run the program to view its recording." : 'Çalıştırınca kaydı açılır.'));
+    say(t('Çalıştırınca kaydı açılır.'));
   },
   toFile: (program) => program.source,
   fromFile: (text) => ({ source: text, input: '' }),
@@ -106,7 +107,7 @@ write.addEventListener('click', () => edit(written()));
 find('indir').addEventListener('click', () => {
   const link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([recording], { type: 'text/html' }));
-  link.download = `${shown || 'kayit'}.html`;
+  link.download = `${shown || t('kayit')}.html`;
   link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 });
@@ -120,7 +121,7 @@ function forgetDraft() {
 }
 
 form.addEventListener('input', () => {
-  if (shown) title((document.documentElement.lang === "en" ? "Your code" : 'Senin yazdığın'));
+  if (shown) title(t('Senin yazdığın'));
   if (location.hash) history.replaceState(null, '', location.pathname);
   try {
     localStorage.setItem(DRAFT, JSON.stringify(written()));
@@ -170,17 +171,17 @@ share.addEventListener('click', async () => {
   } catch {
     copied = false;
   }
-  share.textContent = copied ? (document.documentElement.lang === "en" ? "Copied" : 'Kopyalandı') : 'Adresi elle kopyala';
-  setTimeout(() => (share.textContent = (document.documentElement.lang === "en" ? "Copy link" : 'Bağlantıyı kopyala')), 2000);
+  share.textContent = copied ? t('Kopyalandı') : t('Adresi elle kopyala');
+  setTimeout(() => (share.textContent = t('Bağlantıyı kopyala')), 2000);
 });
 
 const shared = await fromHash(location.hash);
 const last = draft();
 await choose(example.value);
 if (shared ?? last) {
-  title(shared ? (document.documentElement.lang === "en" ? "Shared program" : 'Paylaşılan program') : (document.documentElement.lang === "en" ? "Last edited" : 'Son yazdığın'));
+  title(shared ? t('Paylaşılan program') : t('Son yazdığın'));
   edit(shared ?? last);
-  say((document.documentElement.lang === "en" ? "Run the program to view its recording." : 'Çalıştırınca kaydı açılır.'));
+  say(t('Çalıştırınca kaydı açılır.'));
 }
 
 find('don').addEventListener('click', () => {
@@ -205,10 +206,10 @@ function start() {
   const made = new Worker('isci.js', { type: 'module' });
   made.addEventListener('message', ({ data }) => {
     if (data.ready) {
-      say((document.documentElement.lang === "en" ? "Running." : 'Çalışıyor.'));
+      say(t('Çalışıyor.'));
       timer = setTimeout(() => {
         stop();
-        say((document.documentElement.lang === "en" ? "Execution timed out." : 'Kod durmadı, çalışması kesildi.'), true);
+        say(t('Kod durmadı, çalışması kesildi.'), true);
       }, PATIENCE);
       return;
     }
@@ -222,7 +223,7 @@ function start() {
   made.addEventListener('error', (event) => {
     event.preventDefault();
     stop();
-    say((document.documentElement.lang === "en" ? "Could not load Python. Check your connection and try again." : 'Python yüklenemedi. Bağlantını denetleyip yeniden çalıştır.'), true);
+    say(t('Python yüklenemedi. Bağlantını denetleyip yeniden çalıştır.'), true);
   });
   return made;
 }
@@ -230,9 +231,9 @@ function start() {
 form.addEventListener('submit', (event) => {
   event.preventDefault();
   run.disabled = running = true;
-  say(worker ? (document.documentElement.lang === "en" ? "Running." : 'Çalışıyor.') : 'Python iniyor.');
+  say(worker ? t('Çalışıyor.') : t('Python iniyor.'));
   worker ??= start();
-  worker.postMessage(written());
+  worker.postMessage({ ...written(), lang: document.documentElement.lang });
 });
 
 form.addEventListener('keydown', (event) => {

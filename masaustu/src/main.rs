@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 
 use tao::dpi::LogicalSize;
 use tao::event::{Event, StartCause, WindowEvent};
-use tao::event_loop::{ControlFlow, EventLoop};
+use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::platform::windows::IconExtWindows;
 use tao::window::{Icon, WindowBuilder};
 use wry::http::{Request, Response};
@@ -71,7 +71,7 @@ fn explain(error: &str) -> String {
 }
 
 fn run(exe: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
-    let event_loop = EventLoop::new();
+    let event_loop = EventLoopBuilder::<String>::with_user_event().build();
     // Kayıtlar exe nereden açılırsa açılsın aynı yerde durur.
     let data = std::env::var_os("LOCALAPPDATA").map(|local| PathBuf::from(local).join("osmantugraseker35-lab").join(NAME));
     let mut context = WebContext::new(data);
@@ -85,6 +85,7 @@ fn run(exe: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
             .build(&event_loop)?;
         let origin = format!("http://{NAME}.localhost/");
         let popup_origin = origin.clone();
+        let proxy = event_loop.create_proxy();
         let built = WebViewBuilder::new_with_web_context(&mut context)
             .with_asynchronous_custom_protocol(NAME.into(), |_, request, responder| {
                 let path = asset_path(&request);
@@ -116,6 +117,10 @@ fn run(exe: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
                 "/')); }"
             ))
             .with_hotkeys_zoom(true)
+            // Türkçe sayfanın başlığında eski ad geçer, pencere de onu gösterir.
+            .with_document_title_changed_handler(move |title| {
+                let _ = proxy.send_event(title);
+            })
             .with_navigation_handler(move |url| inside(&url, &origin) || open_outside(&url))
             .with_new_window_req_handler(move |url, _| {
                 if inside(&url, &popup_origin) {
@@ -156,6 +161,7 @@ fn run(exe: Option<PathBuf>) -> Result<(), Box<dyn std::error::Error>> {
         Event::WindowEvent { event: WindowEvent::CloseRequested, .. } | Event::NewEvents(StartCause::ResumeTimeReached { .. }) => {
             *control = ControlFlow::Exit;
         }
+        Event::UserEvent(title) => window.set_title(if title.to_lowercase().contains(NAME) { NAME } else { TITLE }),
         _ => {}
     })
 }

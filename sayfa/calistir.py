@@ -18,11 +18,11 @@ CLOCK = 4
 SECONDS = 10
 
 
-class SureBitti(BaseException):
+class TimeUp(BaseException):
     """Bitmeyen kod da son adımlarıyla gösterilir."""
 
 
-def calistir(source: str, girdi: str = "") -> tuple[str | None, str | None]:
+def calistir(source: str, girdi: str = "", lang: str = "tr") -> tuple[str | None, str | None]:
     path = Path("program.py")
     path.write_text(source, encoding="utf-8")
     linecache.clearcache()
@@ -38,7 +38,7 @@ def calistir(source: str, girdi: str = "") -> tuple[str | None, str | None]:
         if time.monotonic() > end:
             # Saat bizim satırlarımızda da çalışıyor, ikinci kez atmasın.
             monitoring.set_events(CLOCK, 0)
-            raise SureBitti
+            raise TimeUp
 
     session = Session([Path.cwd()], limit=50_000)
     monitoring.use_tool_id(CLOCK, "sure")
@@ -52,12 +52,13 @@ def calistir(source: str, girdi: str = "") -> tuple[str | None, str | None]:
                 monitoring.set_events(CLOCK, 0)
     except SystemExit:
         pass
-    except SureBitti:
-        session.error = f"{SECONDS} saniye sınırı"
+    except TimeUp:
+        session.error = f"{SECONDS} second limit" if lang == "en" else f"{SECONDS} saniye sınırı"
     except BaseException as error:
         show(error)
     finally:
         monitoring.free_tool_id(CLOCK)
     if len(session) == 0:
-        return None, "Çalışacak satır yok."
-    return page(export(session.recorder, "program.py", session.error)), None
+        return None, "There is no line to run." if lang == "en" else "Çalışacak satır yok."
+    made = page(export(session.recorder, "program.py", session.error))
+    return made.replace('<html lang="tr">', f'<html lang="{lang}">', 1), None

@@ -32,7 +32,7 @@ ignore = ["B905"]
 
 [tool.ruff.lint.per-file-ignores]
 # Örneğin anlattığı hata bu.
-"sayfa/ornekler/notlar.py" = ["B006"]
+"sayfa/ornekler/**/notlar.py" = ["B006"]
 
 [tool.mypy]
 strict = true

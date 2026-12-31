@@ -1,3 +1,17 @@
+# Python Rewind
+
+Records a Python program line by line and lets you step backward and forward. Click a variable to list every line that changed it, click a line number to list every time it ran.
+
+**[Try it in the browser](https://osmantugraseker35-lab.github.io/python-rewind/)** · [Türkçe](#gerisar)
+
+Windows: [download python-rewind.exe](https://github.com/osmantugraseker35-lab/python-rewind/releases/latest/download/python-rewind.exe). No installer, works offline, needs WebView2 (included in Windows 11). The file is unsigned, so Windows warns on first run. It checks GitHub for a new version at startup and updates itself.
+
+If you have an older `gerisar.exe`, download `python-rewind.exe` once by hand: the old file cannot update itself. Your saved work is kept.
+
+The interface opens in English; the button next to the theme button switches to Turkish. Command line (Python 3.12+, no dependencies): `gerisar program.py`, or `pytest --gerisar` for a recording of each failing test. Its output is in Turkish.
+
+---
+
 # gerisar
 
 Python programını satır satır kaydeder, sonra tarayıcıda ileri geri sardırır. "Bu değer nerede bozuldu?" sorusunun yanıtı için kesme noktası koyup programı baştan çalıştırmak gerekmez: değişkene tıklarsın, onu değiştiren bütün satırlar sıralanır, istediğin ana gidersin.
@@ -9,6 +23,8 @@ Python programını satır satır kaydeder, sonra tarayıcıda ileri geri sardı
 ## İndir
 
 Windows için [python-rewind.exe](https://github.com/osmantugraseker35-lab/python-rewind/releases/latest/download/python-rewind.exe): indirip çift tıkla, kurulum istemez, internetsiz çalışır. Dosya imzalı olmadığı için Windows ilk açılışta uyarır; "Ek bilgi", sonra "Yine de çalıştır" de. Microsoft Edge WebView2 gerekir, Windows 11'de hazır gelir. Program her açılışta yeni sürüm var mı diye GitHub'a bakar ve kendini günceller.
+
+Eski `gerisar.exe` sende duruyorsa `python-rewind.exe` dosyasını bir kez elle indir; eskisi kendini güncelleyemez. Kayıtların durur.
 
 ## VS Code ve Visual Studio
 
@@ -103,12 +119,6 @@ npm ci --prefix sayfa && uv run python sayfa/kur.py   # deneme sayfası, dist-sa
 ```
 
 Deneme sayfası Python'u [Pyodide](https://pyodide.org) (MPL-2.0) ile tarayıcıda çalıştırır.
-
-## English
-
-Windows: [download python-rewind.exe](https://github.com/osmantugraseker35-lab/python-rewind/releases/latest/download/python-rewind.exe). No installer, works offline, needs WebView2. The file is unsigned, so Windows warns on first run. It checks GitHub for a new version at startup and updates itself.
-
-gerisar records a Python program line by line and writes a single HTML file in which you can step backwards and forwards. Click a variable to list every line that changed it, click a line number to list every time it ran. Run `gerisar program.py`, or `pytest --gerisar` to get a recording of each failing test. It needs Python 3.12+ and has no dependencies. The interface is in Turkish. [Try it in the browser.](https://osmantugraseker35-lab.github.io/python-rewind/)
 
 ## Lisans
 

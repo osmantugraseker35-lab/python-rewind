@@ -44,7 +44,9 @@ pub fn parse(json: &[u8], name: &str) -> io::Result<Release> {
     let size = value["boyut"].as_u64().ok_or_else(bad)?;
     let release = Release { version: text("surum")?, file: text("dosya")?, size, sha256: text("sha256")? };
     let hex = release.sha256.len() == 64 && release.sha256.bytes().all(|b| b.is_ascii_hexdigit());
-    if release.file != format!("{name}.exe") || numbers(&release.version).is_none() || !hex {
+    // Depo adı değişti: hem yeni hem paketin eski exe adı kabul edilir.
+    let known = [name, env!("CARGO_PKG_NAME")].map(|each| format!("{each}.exe"));
+    if !known.contains(&release.file) || numbers(&release.version).is_none() || !hex {
         return Err(bad());
     }
     Ok(release)
@@ -346,5 +348,14 @@ mod tests {
     fn manifest_cannot_name_another_file() {
         assert!(parse(&manifest("baska", "1.0.0", NEW), "cizelge").is_err());
         assert!(parse(br#"{"surum":"../x","dosya":"a.exe","boyut":1,"sha256":"00"}"#, "a").is_err());
+    }
+
+    #[test]
+    fn iki_exe_adi_da_kabul_edilir() {
+        let json = |file: &str| format!(r#"{{"surum":"9.0.0","dosya":"{file}","boyut":1,"sha256":"{}"}}"#, "a".repeat(64));
+        for file in ["yeni-ad.exe", concat!(env!("CARGO_PKG_NAME"), ".exe")] {
+            assert_eq!(parse(json(file).as_bytes(), "yeni-ad").unwrap().file, file);
+        }
+        assert!(parse(json("baska.exe").as_bytes(), "yeni-ad").is_err());
     }
 }
