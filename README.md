@@ -6,6 +6,13 @@ Python programını satır satır kaydeder, sonra tarayıcıda ileri geri sardı
 
 ![Kabarcık sıralamasının kaydı: üstte çağrı derinliği ve j değişkeninin çizimi, altta kod, değerler ve j'nin geçmişi](docs/siralama.png)
 
+## VS Code ve Visual Studio
+
+Güvendiğin .py dosyasını aç. Program bilgisayarında çalışır, kayıt tarayıcıda açılır. Node.js 24+ ve Python 3.12+ gerekir.
+
+- **VS Code** için [VSIX paketini indir](https://github.com/osmantugraseker35-lab/editor-araclari/releases/latest/download/Editor-Araclari.vsix). Eklentiler menüsünde **Install from VSIX** ile kur. Dosyada sağ tıkla ve **GeriSar: Python dosyasını çalıştır ve kaydı aç** komutunu seç.
+- **Visual Studio 2022 veya 2026** için [ZIP paketini indir](https://github.com/osmantugraseker35-lab/editor-araclari/releases/latest/download/VisualStudio.zip) ve sabit bir klasöre çıkar. **Araçlar → Harici Araçlar** altında GeriSar komutunu [kurulum kılavuzundaki](https://github.com/osmantugraseker35-lab/editor-araclari#readme) ayarlarla ekle. Dosyayı kaydedip **Araçlar → GeriSar** ile çalıştır.
+
 ## Kullanım
 
 Python 3.12 ya da üstü gerekir, başka bağımlılığı yoktur.

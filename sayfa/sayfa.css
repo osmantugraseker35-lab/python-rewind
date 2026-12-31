@@ -220,3 +220,11 @@ dialog.kayitlar {
 [hidden] {
   display: none !important;
 }
+
+
+details.editor { flex-basis: 100%; font-size: .94rem; line-height: 1.5; }
+.editor summary { cursor: pointer; font-weight: 650; width: fit-content; }
+.editor p { max-width: 78ch; margin: .4rem 0; }
+.editor-links { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; padding-block: .3rem; }
+.editor-links a { text-underline-offset: .2em; color: inherit; }
+header:has(.editor[open]) { max-height: 75dvh; overflow-y: auto; }
