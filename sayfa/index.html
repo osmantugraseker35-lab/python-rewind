@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>gerisar: Python programını geriye sar</title>
     <meta name="description" content="Python programını satır satır kaydeder, çalışmasını ileri geri sardırır. Bir değişkeni hangi satırın ne zaman değiştirdiğini gösterir.">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231d1b2e' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' d='M3 24h6v-7h6v-8h7v8h7'/%3E%3C/svg%3E">
     <link rel="stylesheet" href="sayfa.css">
     <script type="module" src="sayfa.js"></script>
   </head>
@@ -21,6 +22,7 @@
           <option value="labirent">Labirentte arama</option>
         </select>
         <button type="button" id="yaz">Kodu değiştir</button>
+        <button type="button" id="indir" title="Tek HTML dosyası, sayfa olmadan da açılır">Kaydı indir</button>
         <a href="https://github.com/osmantugraseker35-lab/gerisar">GitHub</a>
       </div>
     </header>
@@ -28,9 +30,12 @@
     <form id="yazim" hidden>
       <label for="kod">Python kodu</label>
       <textarea id="kod" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+      <label for="girdi">Girdi <span>(<code>input()</code> satır satır buradan okur)</span></label>
+      <textarea id="girdi" rows="2" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
       <div class="alt">
-        <button id="calistir">Çalıştır ve kaydet</button>
-        <button type="button" id="don">Kayda dön</button>
+        <button id="calistir">Çalıştır</button>
+        <button type="button" id="don">Geri dön</button>
+        <button type="button" id="paylas">Bağlantıyı kopyala</button>
         <output id="durum">Kod tarayıcında çalışır, hiçbir yere gönderilmez. İlk çalıştırmada 13 MB Python iner.</output>
       </div>
     </form>

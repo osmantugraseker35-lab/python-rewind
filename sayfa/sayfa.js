@@ -1,5 +1,9 @@
+import { keeper } from './kayitlar.js';
+
 const find = (id) => document.getElementById(id);
-const [form, code, status, example, write, run] = ['yazim', 'kod', 'durum', 'ornek', 'yaz', 'calistir'].map(find);
+const [form, code, input, status, example, write, run, share] =
+  ['yazim', 'kod', 'girdi', 'durum', 'ornek', 'yaz', 'calistir', 'paylas'].map(find);
+const DRAFT = 'gerisar-son';
 /** Kodun kendi süre sınırı 10 saniye. Buna uymazsa işçi kapatılır. */
 const PATIENCE = 20_000;
 
@@ -7,7 +11,7 @@ let frame = find('kayit');
 let worker = null;
 let timer = 0;
 let running = false;
-let loaded = '';
+let recording = '';
 
 function show(writing) {
   form.hidden = !writing;
@@ -17,6 +21,7 @@ function show(writing) {
 
 /** Çerçeve her kayıtta yenilenir, yoksa her kayıt geri tuşuna bir durak ekler. */
 function open(page) {
+  recording = page;
   const made = frame.cloneNode();
   made.srcdoc = page;
   frame.replaceWith(made);
@@ -28,30 +33,147 @@ function say(text, failed = false) {
   status.classList.toggle('hata', failed);
 }
 
-async function choose() {
-  const chosen = example.value;
-  const page = await (await fetch(`${chosen}.html`)).text();
-  if (chosen === example.value) open(page);
+/** Seçim kutusu ekrandaki kodu gösterir. Örnek değilse adı en üstte yazar. */
+let shown = example.value;
+
+function title(name) {
+  example.querySelector('option:disabled')?.remove();
+  const own = new Option(name, '', true, true);
+  own.disabled = true;
+  example.add(own, 0);
+  shown = '';
 }
 
-example.addEventListener('change', async () => {
-  await choose();
-  if (!form.hidden) await load();
-});
-choose();
-
-async function load() {
-  loaded = example.value;
-  code.value = await (await fetch(`ornekler/${loaded}.py`)).text();
+async function choose(chosen) {
+  shown = example.value = chosen;
+  const [page, source] = await Promise.all([`${chosen}.html`, `ornekler/${chosen}.py`].map(async (path) => (await fetch(path)).text()));
+  if (chosen !== example.value) return;
+  open(page);
+  code.value = source;
+  input.value = '';
+  kept.forget();
 }
 
-write.addEventListener('click', async () => {
-  if (loaded !== example.value) await load();
+function edit(program) {
+  code.value = program.source;
+  input.value = program.input;
   show(true);
   code.focus();
   code.setSelectionRange(0, 0);
   code.scrollTop = 0;
+}
+
+const written = () => ({ source: code.value, input: input.value });
+
+const kept = keeper({
+  key: 'gerisar',
+  extension: '.py',
+  accept: '.py,.txt,text/plain',
+  suggest: 'programım',
+  current: written,
+  open: (program, name) => {
+    stop();
+    title(name);
+    edit(program);
+    say('Çalıştırınca kaydı açılır.');
+  },
+  toFile: (program) => program.source,
+  fromFile: (text) => ({ source: text, input: '' }),
 });
+find('indir').after(...kept.buttons);
+
+example.addEventListener('change', () => {
+  const wanted = example.value;
+  example.value = shown;
+  kept.leave(() => {
+    stop();
+    say('');
+    forgetDraft();
+    choose(wanted);
+  });
+});
+
+write.addEventListener('click', () => edit(written()));
+
+find('indir').addEventListener('click', () => {
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([recording], { type: 'text/html' }));
+  link.download = `${shown || 'kayit'}.html`;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+});
+
+function forgetDraft() {
+  try {
+    localStorage.removeItem(DRAFT);
+  } catch {
+    // Depolama kapalı.
+  }
+}
+
+form.addEventListener('input', () => {
+  if (shown) title('Senin yazdığın');
+  if (location.hash) history.replaceState(null, '', location.pathname);
+  try {
+    localStorage.setItem(DRAFT, JSON.stringify(written()));
+  } catch {
+    // Depolama kapalıysa taslak saklanmaz.
+  }
+});
+
+async function squeeze(stream, bytes) {
+  return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(stream)).arrayBuffer());
+}
+
+async function toHash(program) {
+  const bytes = await squeeze(new CompressionStream('deflate-raw'), new TextEncoder().encode(JSON.stringify(program)));
+  return `#kod=${btoa(Array.from(bytes, (byte) => String.fromCharCode(byte)).join('')).replaceAll('+', '-').replaceAll('/', '_').replaceAll('=', '')}`;
+}
+
+async function fromHash(hash) {
+  if (!hash.startsWith('#kod=')) return null;
+  try {
+    const packed = atob(hash.slice(5).replaceAll('-', '+').replaceAll('_', '/'));
+    const bytes = await squeeze(new DecompressionStream('deflate-raw'), Uint8Array.from(packed, (char) => char.charCodeAt(0)));
+    return checked(new TextDecoder().decode(bytes));
+  } catch {
+    return null;
+  }
+}
+
+function checked(text) {
+  const program = JSON.parse(text);
+  return typeof program?.source === 'string' && typeof program.input === 'string' ? program : null;
+}
+
+function draft() {
+  try {
+    return checked(localStorage.getItem(DRAFT));
+  } catch {
+    return null;
+  }
+}
+
+share.addEventListener('click', async () => {
+  history.replaceState(null, '', await toHash(written()));
+  let copied = true;
+  try {
+    await navigator.clipboard.writeText(location.href);
+  } catch {
+    copied = false;
+  }
+  share.textContent = copied ? 'Kopyalandı' : 'Adresi elle kopyala';
+  setTimeout(() => (share.textContent = 'Bağlantıyı kopyala'), 2000);
+});
+
+const shared = await fromHash(location.hash);
+const last = draft();
+await choose(example.value);
+if (shared ?? last) {
+  title(shared ? 'Paylaşılan program' : 'Son yazdığın');
+  edit(shared ?? last);
+  say('Çalıştırınca kaydı açılır.');
+}
 
 find('don').addEventListener('click', () => {
   stop();
@@ -102,9 +224,9 @@ form.addEventListener('submit', (event) => {
   run.disabled = running = true;
   say(worker ? 'Çalışıyor.' : 'Python iniyor.');
   worker ??= start();
-  worker.postMessage(code.value);
+  worker.postMessage(written());
 });
 
-code.addEventListener('keydown', (event) => {
+form.addEventListener('keydown', (event) => {
   if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) form.requestSubmit();
 });

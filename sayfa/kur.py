@@ -13,7 +13,7 @@ PYODIDE = ("pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.
 
 shutil.rmtree(TARGET, ignore_errors=True)
 (TARGET / "pyodide").mkdir(parents=True)
-for name in ("index.html", "sayfa.css", "sayfa.js", "isci.js", "calistir.py"):
+for name in ("index.html", "sayfa.css", "sayfa.js", "kayitlar.js", "isci.js", "calistir.py"):
     shutil.copy(HERE / name, TARGET)
 for name in PYODIDE:
     shutil.copy(HERE / "node_modules" / "pyodide" / name, TARGET / "pyodide")

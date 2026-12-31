@@ -25,6 +25,6 @@ addEventListener('message', async ({ data }) => {
     return;
   }
   postMessage({ ready: true });
-  const [page, error] = python.globals.get('calistir')(data).toJs();
+  const [page, error] = python.globals.get('calistir')(data.source, data.input).toJs();
   postMessage({ page, error });
 });

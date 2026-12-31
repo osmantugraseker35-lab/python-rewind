@@ -1,5 +1,6 @@
 """Tarayıcıdaki Python'da çalışır: kodu kaydeder, izleyicinin sayfasını döndürür."""
 
+import io
 import linecache
 import sys
 import time
@@ -21,10 +22,11 @@ class SureBitti(BaseException):
     """Bitmeyen kod da son adımlarıyla gösterilir."""
 
 
-def calistir(source: str) -> tuple[str | None, str | None]:
+def calistir(source: str, girdi: str = "") -> tuple[str | None, str | None]:
     path = Path("program.py")
     path.write_text(source, encoding="utf-8")
     linecache.clearcache()
+    sys.stdin = io.StringIO(girdi)
     try:
         compile(source, "program.py", "exec")
     except SyntaxError as error:

@@ -9,8 +9,8 @@ const python = await loadPyodide({ stdout: () => {}, stderr: () => {} });
 python.unpackArchive(new Uint8Array(built('gerisar.zip')), 'zip', { extractDir: '/kutu' });
 python.runPython(built('calistir.py').toString());
 
-function run(source) {
-  const [page, error] = python.globals.get('calistir')(source).toJs();
+function run(source, input = '') {
+  const [page, error] = python.globals.get('calistir')(source, input).toJs();
   if (!page) return { failed: error };
   const [, packed] = page.match(/id="veri">([^<]+)</);
   return JSON.parse(inflateSync(Buffer.from(packed, 'base64')));
@@ -23,6 +23,8 @@ assert.equal(sum.calls.length, 110);
 assert.match(run('x = 1\nif x\n    y = 2').failed, /line 2[^]*SyntaxError/);
 assert.equal(run('# boş').error, null);
 assert.equal(run('import sys\nsys.exit(3)').error, null);
+assert.deepEqual(run('a = int(input())\nprint(a * 2)', '21\n').output.map(([, , text]) => text), ['42\n']);
+assert.match(run('input()').error, /EOFError/);
 assert.equal(run('n = 1 / 0').error, "ZeroDivisionError('division by zero')");
 
 const endless = run('n = 0\nwhile True:\n    n += 1\n');
