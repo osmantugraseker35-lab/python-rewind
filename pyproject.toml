@@ -30,6 +30,10 @@ line-length = 120
 select = ["E", "F", "I", "UP", "B"]
 ignore = ["B905"]
 
+[tool.ruff.lint.per-file-ignores]
+# Örneğin anlattığı hata bu.
+"sayfa/ornekler/notlar.py" = ["B006"]
+
 [tool.mypy]
 strict = true
 files = ["src"]

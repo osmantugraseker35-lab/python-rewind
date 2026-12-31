@@ -1,1 +1,102 @@
 # gerisar
+
+Python programını satır satır kaydeder, sonra tarayıcıda ileri geri sardırır. "Bu değer nerede bozuldu?" sorusunun yanıtı için kesme noktası koyup programı baştan çalıştırmak gerekmez: değişkene tıklarsın, onu değiştiren bütün satırlar sıralanır, istediğin ana gidersin.
+
+**[Tarayıcıda dene](https://osmantugraseker35-lab.github.io/gerisar/)**
+
+![Kabarcık sıralamasının kaydı: üstte çağrı derinliği ve j değişkeninin çizimi, altta kod, değerler ve j'nin geçmişi](docs/siralama.png)
+
+## Kullanım
+
+Python 3.12 ya da üstü gerekir, başka bağımlılığı yoktur.
+
+```sh
+uv tool install git+https://github.com/osmantugraseker35-lab/gerisar
+
+gerisar program.py arg1 arg2     # program.gerisar.html yazar
+gerisar --ac program.py          # bitince tarayıcıda açar
+gerisar -m paket.modul
+```
+
+Program her zamanki gibi çalışır: argümanları, çıktısı, hata dökümü ve çıkış kodu değişmez. Çıkan HTML tek dosyadır, sunucu istemez, birine gönderebilirsin.
+
+| Seçenek | |
+| --- | --- |
+| `-c`, `--cikti DOSYA` | kaydın yazılacağı dosya |
+| `--adim SAYI` | tutulacak son adım sayısı, varsayılan 200.000 |
+| `--dahil KLASÖR` | bulunduğun klasör dışında izlenecek kod |
+| `--gizle DESEN` | değeri yazılmayacak değişken adları |
+
+Kalan testlerin kaydını almak için:
+
+```sh
+pytest --gerisar                 # gerisar-kayit/ klasörüne, her kalan test için bir dosya
+```
+
+Programın yalnızca bir parçası için:
+
+```python
+from gerisar import kaydet
+
+with kaydet("siparis.html"):
+    siparisi_isle(no)
+```
+
+## İzleyici
+
+Üstteki şerit programın çağrı derinliğidir, kırmızı çarpılar istisnalar. Şeride tıklayıp sürükleyerek gezilir, tekerlekle yakınlaşılır. Bir değişken seçince değeri sayıysa altına çizilir.
+
+| Tuş | |
+| --- | --- |
+| `←` `→` | bir adım |
+| `Shift` + `←` `→` | çağrının içine girmeden bir adım |
+| `,` `.` | seçili değişkenin önceki, sonraki değişimi |
+| `Home` `End` | baş, son |
+
+Satır numarasına tıklayınca o satırın her çalışması gelir. Geçmişteki süzgeç `< 0`, `== None` ya da düz metin alır. Listelerin, sözlüklerin ve nesnelerin içindeki her öğenin de ayrı geçmişi vardır: `sepet.urunler[2]` gibi.
+
+## Nasıl çalışıyor
+
+Kayıt `sys.monitoring` ile alınır ([PEP 669](https://peps.python.org/pep-0669/)). Her satırdan sonra o satırın dokunabileceği değerlere bakılır ve yalnızca değişenler yazılır, o yüzden 180 bin adımlık bir kayıt 1 MB'ın altında kalır. Nesneler kimlikleriyle izlenir: aynı listeye iki addan bakılıyorsa kayıtta da tek liste vardır, biri üzerinden yapılan değişiklik ötekinde görünür.
+
+Değerler okunurken programın kendi kodu (`__repr__`, `__getattr__`, `__eq__`, özellikler) çağrılmaz, yani kayıt programın davranışını değiştirmez.
+
+Testler rastgele üretilen 240 programı kaydedip sonucu, `sys.settrace` ile her satırda her şeyin kopyasını alan ayrı bir izleyiciyle karşılaştırır.
+
+## Hız
+
+Kayıt pahalıdır, adım başına 15-20 mikrosaniye tutar. Uzun süren programda `kaydet` bloğuyla yalnızca ilgilendiğin yeri kaydetmek daha iyidir.
+
+| Program | Kayıtsız | Kayıtlı | Adım | Dosya |
+| --- | --- | --- | --- | --- |
+| özyinelemeli `fib(20)` | 2 ms | 1,3 s | 66 bin | 535 KB |
+| 200 sayıyı kabarcık sıralaması | 8 ms | 0,8 s | 50 bin | 124 KB |
+| 20 bin rastgele sözcük sayma | 31 ms | 3,8 s | 180 bin | 953 KB |
+
+Süreler Python'un açılışını ve dosyanın yazılmasını içerir (kayıtlı), Windows 11, Python 3.14.
+
+## Sınırlar
+
+- **Kayıt dosyası programın değerlerini içerir.** Adı `parola`, `password`, `api_key`, `access_token` gibi olan değişkenler yazılmaz ama başka adla duran gizli bilgi yazılır. Paylaşmadan önce buna göre düşün.
+- Yalnızca kendi kodun kaydedilir, standart kütüphane ve kurulu paketler tek adımda geçilir. Bir paketin arka planda değiştirdiği nesne, kendi kodun o nesneye yeniden baktığında güncellenir.
+- 1000 öğeden uzun listelerin ilk ve son 500 öğesi tutulur.
+- Bir satırda birden çok iş varsa adım yine o satırdır, ara değerler ayrı görünmez.
+- Alt süreçler kaydedilmez.
+
+## Geliştirme
+
+```sh
+uv sync
+uv run pytest -n auto            # izleyici testleri için node gerekir
+npm ci --prefix sayfa && uv run python sayfa/kur.py   # deneme sayfası, dist-sayfa/
+```
+
+Deneme sayfası Python'u [Pyodide](https://pyodide.org) (MPL-2.0) ile tarayıcıda çalıştırır.
+
+## English
+
+gerisar records a Python program line by line and writes a single HTML file in which you can step backwards and forwards. Click a variable to list every line that changed it, click a line number to list every time it ran. Run `gerisar program.py`, or `pytest --gerisar` to get a recording of each failing test. It needs Python 3.12+ and has no dependencies. The interface is in Turkish. [Try it in the browser.](https://osmantugraseker35-lab.github.io/gerisar/)
+
+## Lisans
+
+MIT

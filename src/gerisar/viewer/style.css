@@ -111,6 +111,10 @@ button:disabled {
   outline-offset: 1px;
 }
 
+#serit:focus-visible {
+  outline-offset: -2px;
+}
+
 ::selection {
   background: var(--kalem);
   color: var(--zemin);

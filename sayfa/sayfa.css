@@ -1,0 +1,156 @@
+:root {
+  color-scheme: light dark;
+  --zemin: light-dark(#ffffff, #18161b);
+  --yazi: light-dark(#1d1b2e, #ebe8f0);
+  --soluk: light-dark(#625f73, #a5a1b3);
+  --kalem: light-dark(#1f3fd1, #9db0ff);
+  --alarm: light-dark(#c01329, #ff8088);
+  --serit: light-dark(#1d1b2e, #2f2a38);
+  --serit-yazisi: #ffffff;
+  font: 400 1rem/1.45 'Segoe UI', 'Helvetica Neue', Roboto, sans-serif;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  margin: 0;
+  background: var(--zemin);
+  color: var(--yazi);
+}
+
+header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 1.25rem;
+  padding: 0.7rem 1rem;
+  background: var(--serit);
+  color: var(--serit-yazisi);
+}
+
+h1,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.375rem;
+  line-height: 1.2;
+}
+
+header p {
+  flex: 1 1 26rem;
+  max-width: 46rem;
+}
+
+.secim,
+.alt {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+button,
+select {
+  min-height: 2.5rem;
+  padding: 0.25rem 0.8rem;
+  border: 1px solid currentColor;
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+
+select {
+  max-width: 100%;
+}
+
+option {
+  background: var(--zemin);
+  color: var(--yazi);
+}
+
+button {
+  cursor: pointer;
+}
+
+header button:hover {
+  border-color: var(--serit-yazisi);
+  background: var(--serit-yazisi);
+  color: var(--serit);
+}
+
+form button:hover,
+#calistir {
+  border-color: var(--yazi);
+  background: var(--yazi);
+  color: var(--zemin);
+}
+
+#calistir:hover {
+  border-color: var(--kalem);
+  background: var(--kalem);
+}
+
+a {
+  color: inherit;
+  text-underline-offset: 0.2em;
+}
+
+:focus-visible {
+  outline: 2px solid var(--kalem);
+  outline-offset: 2px;
+}
+
+header :focus-visible {
+  outline-color: currentColor;
+}
+
+iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+form {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr) auto;
+  gap: 0.5rem;
+  padding: 0.75rem 1rem 1rem;
+}
+
+form label {
+  font-weight: 700;
+}
+
+textarea {
+  width: 100%;
+  padding: 0.75rem;
+  border: 1px solid var(--soluk);
+  border-radius: 2px;
+  background: transparent;
+  color: inherit;
+  font: 400 1rem/1.6 ui-monospace, 'Cascadia Code', 'SF Mono', Menlo, Consolas, monospace;
+  resize: none;
+  tab-size: 4;
+}
+
+#durum {
+  flex: 1 1 16rem;
+  color: var(--soluk);
+  white-space: pre-wrap;
+}
+
+#durum.hata {
+  color: var(--alarm);
+}
+
+[hidden] {
+  display: none !important;
+}

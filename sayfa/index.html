@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>gerisar: Python programını geriye sar</title>
+    <meta name="description" content="Python programını satır satır kaydeder, çalışmasını ileri geri sardırır. Bir değişkeni hangi satırın ne zaman değiştirdiğini gösterir.">
+    <link rel="stylesheet" href="sayfa.css">
+    <script type="module" src="sayfa.js"></script>
+  </head>
+  <body>
+    <header>
+      <h1>gerisar</h1>
+      <p>Python programını satır satır kaydeder, sonra ileri geri sardırır. Bir değişkene tıkla, onu değiştiren satırlar sıralansın.</p>
+      <div class="secim">
+        <label for="ornek">Örnek</label>
+        <select id="ornek">
+          <option value="kasa">Kasa neden eksiye düştü?</option>
+          <option value="notlar">Notlar neden karışıyor?</option>
+          <option value="siralama">Kabarcık sıralaması</option>
+          <option value="labirent">Labirentte arama</option>
+        </select>
+        <button type="button" id="yaz">Kodu değiştir</button>
+        <a href="https://github.com/osmantugraseker35-lab/gerisar">GitHub</a>
+      </div>
+    </header>
+    <iframe id="kayit" title="Programın kaydı" sandbox="allow-scripts"></iframe>
+    <form id="yazim" hidden>
+      <label for="kod">Python kodu</label>
+      <textarea id="kod" spellcheck="false" autocapitalize="off" autocomplete="off" wrap="off"></textarea>
+      <div class="alt">
+        <button id="calistir">Çalıştır ve kaydet</button>
+        <button type="button" id="don">Kayda dön</button>
+        <output id="durum">Kod tarayıcında çalışır, hiçbir yere gönderilmez. İlk çalıştırmada 13 MB Python iner.</output>
+      </div>
+    </form>
+  </body>
+</html>
