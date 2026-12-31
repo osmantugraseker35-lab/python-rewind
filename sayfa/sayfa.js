@@ -77,7 +77,7 @@ const kept = keeper({
   key: 'gerisar',
   extension: '.py',
   accept: '.py,.txt,text/plain',
-  suggest: 'programım',
+  suggest: document.documentElement.lang === 'en' ? 'my-program' : 'programım',
   current: written,
   open: (program, name) => {
     stop();
