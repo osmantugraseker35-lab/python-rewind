@@ -521,6 +521,12 @@ strip.addEventListener('wheel', (event) => {
 strip.addEventListener('dblclick', () => zoom(Infinity));
 new ResizeObserver(drawStrip).observe(strip);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', drawStrip);
+// Kayıt bir sayfanın içinde açıldığında seçilen temayı o sayfa bildirir.
+addEventListener('message', ({ source, data }) => {
+  if (source !== window.parent || typeof data?.tema !== 'string') return;
+  document.documentElement.dataset.tema = data.tema;
+  drawStrip();
+});
 
 let waiting = false;
 function render() {

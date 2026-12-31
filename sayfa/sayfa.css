@@ -228,3 +228,35 @@ details.editor { flex-basis: 100%; font-size: .94rem; line-height: 1.5; }
 .editor-links { display: flex; flex-wrap: wrap; gap: .4rem 1.25rem; padding-block: .3rem; }
 .editor-links a { text-underline-offset: .2em; color: inherit; }
 header:has(.editor[open]) { max-height: 75dvh; overflow-y: auto; }
+
+/* Düğmeyle seçilen tema sistem ayarını ezer; kâğıda her zaman açık renk basılır. */
+:root[data-tema='acik'] {
+  color-scheme: light;
+}
+
+:root[data-tema='koyu'] {
+  color-scheme: dark;
+}
+
+@media print {
+  :root,
+  :root[data-tema] {
+    color-scheme: light;
+  }
+}
+
+#tema {
+  margin-left: 1.25rem;
+  padding: 0;
+  border: 0;
+  min-height: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+#tema[hidden] {
+  display: none;
+}

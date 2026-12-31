@@ -15,6 +15,35 @@
     <meta property="og:image:height" content="630">
     <meta name="twitter:card" content="summary_large_image">
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%231d1b2e' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%23fff' stroke-width='3' d='M3 24h6v-7h6v-8h7v8h7'/%3E%3C/svg%3E">
+    <script>
+      // Tema: seçim yoksa sistem ayarı geçerli. Sayfa çizilmeden uygulanır.
+      (() => {
+        const root = document.documentElement, key = 'gerisar-tema', system = matchMedia('(prefers-color-scheme: dark)');
+        try {
+          const saved = localStorage.getItem(key);
+          if (saved === 'koyu' || saved === 'acik') root.dataset.tema = saved;
+        } catch {}
+        const dark = () => (root.dataset.tema ? root.dataset.tema === 'koyu' : system.matches);
+        addEventListener('DOMContentLoaded', () => {
+          const button = document.getElementById('tema');
+          const write = () => {
+            const [toDark, toLight] = root.lang === 'en' ? ['Dark theme', 'Light theme'] : ['Koyu tema', 'Açık tema'];
+            button.textContent = dark() ? toLight : toDark;
+            if (!root.dataset.tema) return;
+            for (const meta of document.querySelectorAll('meta[name=theme-color]')) meta.content = getComputedStyle(document.body).backgroundColor;
+          };
+          button.onclick = () => {
+            root.dataset.tema = dark() ? 'acik' : 'koyu';
+            try { localStorage.setItem(key, root.dataset.tema); } catch {}
+            write();
+            dispatchEvent(new Event('tema'));
+          };
+          system.addEventListener('change', write);
+          button.hidden = false;
+          write();
+        });
+      })();
+    </script>
     <link rel="stylesheet" href="sayfa.css">
     <script type="module" src="sayfa.js"></script>
   </head>
@@ -32,7 +61,7 @@
         </select>
         <button type="button" id="yaz">Kodu değiştir</button>
         <button type="button" id="indir" title="Tek HTML dosyası, sayfa olmadan da açılır">Kaydı indir</button>
-        <a href="https://github.com/osmantugraseker35-lab/gerisar">GitHub</a>
+        <a href="https://github.com/osmantugraseker35-lab/gerisar">GitHub</a><button type="button" id="tema" hidden></button>
       </div>
       <details class="editor">
         <summary>VS Code ve Visual Studio’da kullan</summary>

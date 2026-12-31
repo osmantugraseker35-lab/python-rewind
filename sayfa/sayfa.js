@@ -24,9 +24,17 @@ function open(page) {
   recording = page;
   const made = frame.cloneNode();
   made.srcdoc = page;
+  made.addEventListener('load', sendTheme);
   frame.replaceWith(made);
   frame = made;
 }
+
+/** Kayıt kendi belgesinde çizilir, seçilen temayı ona ayrıca bildirmek gerekir. */
+function sendTheme() {
+  const { tema } = document.documentElement.dataset;
+  if (tema) frame.contentWindow.postMessage({ tema }, '*');
+}
+addEventListener('tema', sendTheme);
 
 function say(text, failed = false) {
   status.textContent = text;

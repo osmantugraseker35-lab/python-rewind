@@ -492,3 +492,19 @@ span.ad {
     border-block-start: 1px solid var(--cizgi);
   }
 }
+
+/* Düğmeyle seçilen tema sistem ayarını ezer; kâğıda her zaman açık renk basılır. */
+:root[data-tema='acik'] {
+  color-scheme: light;
+}
+
+:root[data-tema='koyu'] {
+  color-scheme: dark;
+}
+
+@media print {
+  :root,
+  :root[data-tema] {
+    color-scheme: light;
+  }
+}
