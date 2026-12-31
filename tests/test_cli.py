@@ -116,3 +116,13 @@ def test_pytest_keeps_only_failing_tests(pytester: pytest.Pytester) -> None:
     data = read(saved[0])
     assert data["error"] == "ZeroDivisionError('division by zero')"
     assert {name for name, _, _ in data["codes"]} == {"test_kalan", "bol"}
+
+
+def test_excluded_paths(tmp_path: Path) -> None:
+    (tmp_path / "lib").mkdir()
+    (tmp_path / "lib/x.py").write_text("a = 7")
+    (tmp_path / "yan.py").write_text("b = 2")
+    (tmp_path / "ana.py").write_text("from lib.x import a\nfrom yan import b\nprint(a+b)")
+    result = run(tmp_path, "--dahil", "lib", "--haric", "lib", "--haric", "yan.py", "ana.py")
+    assert result.stdout.strip() == "9"
+    assert [item["name"] for item in read(tmp_path / "ana.gerisar.html")["files"]] == ["ana.py"]

@@ -100,3 +100,11 @@ gerisar records a Python program line by line and writes a single HTML file in w
 ## Lisans
 
 MIT
+
+## İzleme dışında bırakma
+
+`gerisar --haric uretilen --haric yardimci.py ana.py` seçilen dosya ve klasörlerin adımlarını atlar. Yollar çalışma klasörüne göredir. Hariç tutma `--dahil` seçeneğine üstün gelir. Kod çalışır, çıktısı ve diğer dosyalara döndürdüğü değerler kayda girebilir.
+
+## Sorumluluk reddi
+
+Yazılım ve belgeler hata içerebilir. Önemli işlemlerden önce sonuçları doğrulayın ve verilerinizi yedekleyin. Hatalı hesaplama, eksik veya yanlış sonuç, veri kaybı, kullanım hatası ya da bu içeriklerin kullanımından doğabilecek diğer zararlar için yürürlükteki hukukun izin verdiği ölçüde hiçbir sorumluluk kabul etmiyorum.

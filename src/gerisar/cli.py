@@ -31,6 +31,7 @@ def parser() -> argparse.ArgumentParser:
     made.add_argument(
         "--dahil", action="append", default=[], metavar="KLASÖR", help="bulunduğun klasör dışında izlenecek klasör"
     )
+    made.add_argument("--haric", action="append", default=[], metavar="YOL", help="izlenmeyecek dosya veya klasör")
     made.add_argument("--gizle", type=pattern, metavar="DESEN", help="değeri yazılmayacak adlar için düzenli ifade")
     made.add_argument("-h", "--help", action="help", help="bu yardımı göster")
     made.add_argument("program", help=argparse.SUPPRESS)
@@ -66,7 +67,7 @@ def main(arguments: list[str] | None = None) -> None:
     roots = [Path.cwd(), *map(Path, options.dahil)]
     if not options.module:
         roots.append(path.resolve().parent)
-    session = Session(roots, options.adim, options.gizle)
+    session = Session(roots, options.adim, options.gizle, exclude=map(Path, options.haric))
     code = 0
     try:
         with session:

@@ -15,9 +15,11 @@ STDLIB = Path(sysconfig.get_path("stdlib")).resolve()
 OWN = Path(__file__).resolve().parent
 
 
-def own_files(roots: Iterable[Path]) -> Callable[[str], bool]:
+def own_files(roots: Iterable[Path], exclude: Iterable[Path] = ()) -> Callable[[str], bool]:
     """Verilen klasörlerin altındaki, kurulmuş paketlere ait olmayan dosyalar."""
     folders = [root.resolve() for root in roots]
+
+    excluded = [item.resolve() for item in exclude]
 
     def wanted(name: str) -> bool:
         if name.startswith("<"):
@@ -27,6 +29,8 @@ def own_files(roots: Iterable[Path]) -> Callable[[str], bool]:
         except OSError:
             return False
         if path.is_relative_to(STDLIB) or path.is_relative_to(OWN) or any(part in INSTALLED for part in path.parts):
+            return False
+        if any(path.is_relative_to(item) for item in excluded):
             return False
         return any(path.is_relative_to(folder) for folder in folders)
 
@@ -62,9 +66,11 @@ class Listener:
 class Session:
     """``with`` bloğunda çalışan her şeyi kaydeder."""
 
-    def __init__(self, roots: Iterable[Path], limit: int = 200_000, secret: str | None = None) -> None:
+    def __init__(
+        self, roots: Iterable[Path], limit: int = 200_000, secret: str | None = None, *, exclude: Iterable[Path] = ()
+    ) -> None:
         pattern = f"{SECRET}|{secret}" if secret else SECRET
-        self.recorder = Recorder(own_files(roots), limit, pattern)
+        self.recorder = Recorder(own_files(roots, exclude), limit, pattern)
         self.error: str | None = None
 
     def __enter__(self) -> "Session":
