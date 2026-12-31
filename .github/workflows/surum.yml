@@ -23,6 +23,8 @@ jobs:
       - run: npm ci --ignore-scripts
         working-directory: sayfa
       - run: uv run --locked python sayfa/kur.py
+      # Projenin kendi testleri geçmeden yayın yapılmaz.
+      - run: uv run --locked pytest -n auto
       - run: cargo test --release --locked && cargo build --release --locked
         working-directory: masaustu
       - name: Yayınla
