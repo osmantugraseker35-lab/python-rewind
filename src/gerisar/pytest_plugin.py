@@ -23,7 +23,12 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         help="record failing tests and write the HTML files to this folder (gerisar-kayit)",
     )
     group.addoption(
-        "--gerisar-adim", type=int, default=200_000, metavar="NUMBER", help="number of last steps to keep per test"
+        "--gerisar-steps",
+        "--gerisar-adim",
+        type=int,
+        default=200_000,
+        metavar="NUMBER",
+        help="number of last steps to keep per test",
     )
     group.addoption("--gerisar-lang", choices=("en", "tr"), default="en", help="language of the recordings (en)")
 
@@ -36,7 +41,7 @@ def pytest_configure(config: pytest.Config) -> None:
 def pytest_runtest_call(item: pytest.Item) -> Generator[None, object, object]:
     if item.config.getoption("--gerisar") is None:
         return (yield)
-    session = item.stash[SESSION] = Session([item.config.rootpath], item.config.getoption("--gerisar-adim"))
+    session = item.stash[SESSION] = Session([item.config.rootpath], item.config.getoption("--gerisar-steps"))
     with session:
         return (yield)
 

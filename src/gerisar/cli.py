@@ -10,8 +10,10 @@ import types
 import webbrowser
 from collections.abc import Callable
 from pathlib import Path
+from typing import Any
 
 from .session import Session
+from .turkce import TurkishParser
 
 TEXTS = {
     "en": {
@@ -61,7 +63,8 @@ TEXTS = {
         "saved": "{} adım, {}",
     },
 }
-TAKES_VALUE = {"-c", "--cikti", "--adim", "--dahil", "--haric", "--gizle"}
+TAKES_VALUE = {"-c", "--output", "--steps", "--include", "--exclude", "--hide"}
+TAKES_VALUE |= {"--cikti", "--adim", "--dahil", "--haric", "--gizle"}
 
 
 def language(arguments: list[str]) -> str:
@@ -80,14 +83,23 @@ def language(arguments: list[str]) -> str:
 
 def parser(lang: str = "en") -> argparse.ArgumentParser:
     t = TEXTS[lang]
-    made = argparse.ArgumentParser(prog="gerisar", description=t["description"], usage=t["usage"], add_help=False)
+    maker = TurkishParser if lang == "tr" else argparse.ArgumentParser
+    made = maker(prog="gerisar", description=t["description"], usage=t["usage"], add_help=False)
+
+    def add(english: str, turkish: str, *short: str, **settings: Any) -> None:
+        """Yardımda seçilen dilin adı görünür, öteki de çalışır."""
+        shown, other = (turkish, english) if lang == "tr" else (english, turkish)
+        settings["dest"] = turkish.lstrip("-")
+        made.add_argument(*short, shown, **settings)
+        made.add_argument(other, **{**settings, "help": argparse.SUPPRESS})
+
     made.add_argument("-m", dest="module", action="store_true", help=t["module"])
-    made.add_argument("-c", "--cikti", metavar=t["file"], help=t["output"])
-    made.add_argument("-a", "--ac", action="store_true", help=t["open"])
-    made.add_argument("--adim", type=positive(lang), default=200_000, metavar=t["number"], help=t["steps"])
-    made.add_argument("--dahil", action="append", default=[], metavar=t["folder"], help=t["include"])
-    made.add_argument("--haric", action="append", default=[], metavar=t["path"], help=t["exclude"])
-    made.add_argument("--gizle", type=pattern(lang), metavar=t["pattern"], help=t["hide"])
+    add("--output", "--cikti", "-c", metavar=t["file"], help=t["output"])
+    add("--open", "--ac", "-a", action="store_true", help=t["open"])
+    add("--steps", "--adim", type=positive(lang), default=200_000, metavar=t["number"], help=t["steps"])
+    add("--include", "--dahil", action="append", default=[], metavar=t["folder"], help=t["include"])
+    add("--exclude", "--haric", action="append", default=[], metavar=t["path"], help=t["exclude"])
+    add("--hide", "--gizle", type=pattern(lang), metavar=t["pattern"], help=t["hide"])
     made.add_argument("--lang", "--dil", choices=tuple(TEXTS), default="en", help=t["lang"])
     made.add_argument("-h", "--help", action="help", help=t["help"])
     made.add_argument("program", help=argparse.SUPPRESS)

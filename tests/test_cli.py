@@ -147,3 +147,36 @@ def test_excluded_paths(tmp_path: Path) -> None:
     result = run(tmp_path, "--dahil", "lib", "--haric", "lib", "--haric", "yan.py", "ana.py")
     assert result.stdout.strip() == "9"
     assert [item["name"] for item in read(tmp_path / "ana.gerisar.html")["files"]] == ["ana.py"]
+
+
+def test_english_option_names(tmp_path: Path) -> None:
+    (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
+    done = run(tmp_path, "--output", "k.html", "--steps", "9", "--hide", "^x$", "--include", ".", "a.py")
+    assert done.returncode == 0, done.stderr
+    assert (tmp_path / "k.html").is_file()
+    assert run(tmp_path, "--exclude", "a.py", "a.py").returncode == 0
+    old = run(tmp_path, "--cikti", "e.html", "--adim", "9", "--gizle", "^x$", "--dahil", ".", "a.py")
+    assert old.returncode == 0 and (tmp_path / "e.html").is_file()
+
+
+@pytest.mark.parametrize(
+    ("lang", "shown", "hidden"),
+    [
+        ("en", ["--output", "--steps", "--hide", "--include", "--exclude", "--open"], ["--cikti", "--adim", "--gizle"]),
+        ("tr", ["--cikti", "--adim", "--gizle", "--dahil", "--haric", "--ac"], ["--output", "--steps", "--hide"]),
+    ],
+)
+def test_help_shows_names_of_the_language(tmp_path: Path, lang: str, shown: list[str], hidden: list[str]) -> None:
+    text = run(tmp_path, "--lang", lang, "--help").stdout
+    assert all(name in text for name in shown), text
+    assert not any(name in text for name in hidden), text
+
+
+def test_usage_errors_in_turkish(tmp_path: Path) -> None:
+    help_text = run(tmp_path, "--lang", "tr", "--help").stdout
+    assert help_text.startswith("kullanım: gerisar") and "seçenekler:" in help_text
+    failed = run(tmp_path, "--lang", "tr")
+    assert failed.returncode == 2
+    assert "gerisar: hata: şu argümanlar gerekli: program" in failed.stderr
+    assert "usage:" not in failed.stderr and "error:" not in failed.stderr
+    assert "--adim: bir değer bekliyor" in run(tmp_path, "--lang", "tr", "--adim").stderr

@@ -33,7 +33,7 @@ Needs Python 3.12 or newer, no other dependencies.
 uv tool install git+https://github.com/osmantugraseker35-lab/python-rewind
 
 gerisar program.py arg1 arg2     # writes program.gerisar.html
-gerisar --ac program.py          # opens it in the browser when done
+gerisar --open program.py          # opens it in the browser when done
 gerisar -m package.module
 ```
 
@@ -41,11 +41,13 @@ The program runs as usual: its arguments, output, traceback and exit code do not
 
 | Option | |
 | --- | --- |
-| `-c`, `--cikti FILE` | file to write the recording to |
-| `--adim NUMBER` | number of last steps to keep, 200,000 by default |
-| `--dahil FOLDER` | code outside the current folder to trace |
-| `--gizle PATTERN` | names of variables whose values are not written |
+| `-c`, `--output FILE` | file to write the recording to |
+| `--steps NUMBER` | number of last steps to keep, 200,000 by default |
+| `--include FOLDER` | code outside the current folder to trace |
+| `--hide PATTERN` | names of variables whose values are not written |
 | `--lang en\|tr` | language of the messages and the recording, English by default |
+
+The Turkish option names (`--cikti`, `--adim`, `--gizle` and the rest) still work.
 
 To record failing tests:
 
@@ -173,6 +175,8 @@ Program her zamanki gibi çalışır: argümanları, çıktısı, hata dökümü
 | `--dahil KLASÖR` | bulunduğun klasör dışında izlenecek kod |
 | `--gizle DESEN` | değeri yazılmayacak değişken adları |
 | `--lang en\|tr` | iletilerin ve kaydın dili, verilmezse İngilizce |
+
+Seçeneklerin İngilizce adları da çalışır: `--output`, `--open`, `--steps`, `--include`, `--exclude`, `--hide`.
 
 Kalan testlerin kaydını almak için:
 
