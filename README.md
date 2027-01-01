@@ -10,7 +10,7 @@ English · [Türkçe](#gerisar)
 
 It records your Python program line by line and lets you wind it forward and backward in the browser. To answer "where did this value go wrong?" you do not need to set breakpoints and run the program again: click the variable, all the lines that changed it are listed, and you jump to the moment you want. In Turkish the app is called gerisar.
 
-The interface opens in English; the button next to the theme button switches to Turkish. The command line writes in Turkish.
+The interface opens in English; the button next to the theme button switches to Turkish. The command line writes in English; add `--lang tr` for Turkish.
 
 ## Download
 
@@ -45,6 +45,7 @@ The program runs as usual: its arguments, output, traceback and exit code do not
 | `--adim NUMBER` | number of last steps to keep, 200,000 by default |
 | `--dahil FOLDER` | code outside the current folder to trace |
 | `--gizle PATTERN` | names of variables whose values are not written |
+| `--lang en\|tr` | language of the messages and the recording, English by default |
 
 To record failing tests:
 
@@ -171,6 +172,7 @@ Program her zamanki gibi çalışır: argümanları, çıktısı, hata dökümü
 | `--adim SAYI` | tutulacak son adım sayısı, varsayılan 200.000 |
 | `--dahil KLASÖR` | bulunduğun klasör dışında izlenecek kod |
 | `--gizle DESEN` | değeri yazılmayacak değişken adları |
+| `--lang en\|tr` | iletilerin ve kaydın dili, verilmezse İngilizce |
 
 Kalan testlerin kaydını almak için:
 

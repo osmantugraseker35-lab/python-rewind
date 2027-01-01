@@ -91,8 +91,8 @@ class Session:
     def __len__(self) -> int:
         return len(self.recorder.step_line)
 
-    def save(self, path: Path, program: str) -> None:
+    def save(self, path: Path, program: str, lang: str = "en") -> None:
         if self.recorder.failure is not None:
             raise RuntimeError("kayıt yarıda kaldı") from self.recorder.failure
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(page(export(self.recorder, program, self.error)), encoding="utf-8")
+        path.write_text(page(export(self.recorder, program, self.error), lang), encoding="utf-8")

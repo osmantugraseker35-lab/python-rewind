@@ -40,7 +40,7 @@ def test_program_behaves_as_if_run_by_python(tmp_path: Path) -> None:
     assert plain.stdout == "__main__ ['ana.py', 'x', '--ac'] 5 True\n"
     assert (recorded.returncode, recorded.stdout) == (plain.returncode, plain.stdout)
     assert plain.returncode == 7
-    assert recorded.stderr == "hata akışı\ngerisar: 8 adım, ana.gerisar.html\n"
+    assert recorded.stderr == "hata akışı\ngerisar: 8 steps, ana.gerisar.html\n"
     data = read(tmp_path / "ana.gerisar.html")
     assert [each["name"] for each in data["files"]] == ["ana.py", "yan.py"]
     assert [each[1:] for each in data["output"]] == [
@@ -75,6 +75,27 @@ def test_module_limit_and_output_path(tmp_path: Path) -> None:
 def test_wrong_usage(tmp_path: Path, arguments: list[str]) -> None:
     (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
     assert run(tmp_path, *arguments).returncode == 2
+
+
+@pytest.mark.parametrize(
+    ("arguments", "lang", "saved", "missing"),
+    [
+        ([], "en", "gerisar: 2 steps, a.gerisar.html", "file not found"),
+        (["--lang", "tr"], "tr", "gerisar: 2 adım, a.gerisar.html", "dosya bulunamadı"),
+        (["--dil=tr"], "tr", "gerisar: 2 adım, a.gerisar.html", "dosya bulunamadı"),
+    ],
+)
+def test_language(tmp_path: Path, arguments: list[str], lang: str, saved: str, missing: str) -> None:
+    (tmp_path / "a.py").write_text("x = 1\n", encoding="utf-8")
+    assert saved in run(tmp_path, *arguments, "a.py").stderr
+    assert f'<html lang="{lang}">' in (tmp_path / "a.gerisar.html").read_text(encoding="utf-8")
+    assert missing in run(tmp_path, *arguments, "yok.py").stderr
+
+
+def test_program_arguments_are_not_read_as_ours(tmp_path: Path) -> None:
+    (tmp_path / "a.py").write_text("import sys\nprint(sys.argv[1:])\n", encoding="utf-8")
+    done = run(tmp_path, "a.py", "--lang", "tr")
+    assert done.stdout == "['--lang', 'tr']\n" and "steps" in done.stderr
 
 
 def test_secrets_never_reach_the_file(tmp_path: Path) -> None:

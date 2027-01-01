@@ -19,12 +19,13 @@ def pytest_addoption(parser: pytest.Parser) -> None:
         "--gerisar",
         nargs="?",
         const="gerisar-kayit",
-        metavar="KLASÖR",
-        help="kalan testleri kaydet, HTML dosyalarını bu klasöre yaz (gerisar-kayit)",
+        metavar="FOLDER",
+        help="record failing tests and write the HTML files to this folder (gerisar-kayit)",
     )
     group.addoption(
-        "--gerisar-adim", type=int, default=200_000, metavar="SAYI", help="test başına tutulacak son adım sayısı"
+        "--gerisar-adim", type=int, default=200_000, metavar="NUMBER", help="number of last steps to keep per test"
     )
+    group.addoption("--gerisar-lang", choices=("en", "tr"), default="en", help="language of the recordings (en)")
 
 
 def pytest_configure(config: pytest.Config) -> None:
@@ -49,6 +50,6 @@ def pytest_runtest_makereport(item: pytest.Item, call: Any) -> Generator[None, p
         if report.failed and len(session):
             name = re.sub(r"[^\w.\-\[\]]+", "-", item.nodeid.replace("::", "-").replace("/", "-"))[:150]
             path = item.config.rootpath / item.config.getoption("--gerisar") / f"{name}.html"
-            session.save(path, item.nodeid)
+            session.save(path, item.nodeid, item.config.getoption("--gerisar-lang"))
             report.sections.append(("gerisar", str(path)))
     return report

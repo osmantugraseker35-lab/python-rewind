@@ -60,5 +60,4 @@ def calistir(source: str, girdi: str = "", lang: str = "tr") -> tuple[str | None
         monitoring.free_tool_id(CLOCK)
     if len(session) == 0:
         return None, "There is no line to run." if lang == "en" else "Çalışacak satır yok."
-    made = page(export(session.recorder, "program.py", session.error))
-    return made.replace('<html lang="tr">', f'<html lang="{lang}">', 1), None
+    return page(export(session.recorder, "program.py", session.error), lang), None

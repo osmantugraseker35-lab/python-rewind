@@ -144,7 +144,7 @@ def source_of(name: str) -> str:
     return "".join(linecache.getlines(name))
 
 
-def page(data: dict[str, Any]) -> str:
+def page(data: dict[str, Any], lang: str = "en") -> str:
     """Sunucusuz açılan tek HTML dosyası."""
     viewer = package_files("gerisar") / "viewer"
     scripts = [(viewer / name).read_text(encoding="utf-8") for name in ("recording.js", "viewer.js")]
@@ -152,12 +152,13 @@ def page(data: dict[str, Any]) -> str:
     joined = re.sub(r"^import .*\n|^export ", "", "\n".join(scripts), flags=re.MULTILINE)
     text = json.dumps(data, separators=(",", ":"))
     parts = {
-        "title": html.escape(f"{data['program']}: gerisar kaydı"),
+        "title": html.escape(f"{data['program']}: {'gerisar kaydı' if lang == 'tr' else 'recording'}"),
         "style": (viewer / "style.css").read_text(encoding="utf-8"),
         "script": joined,
         "data": base64.b64encode(zlib.compress(text.encode(), 9)).decode(),
     }
     made = (viewer / "index.html").read_text(encoding="utf-8")
+    made = made.replace('<html lang="tr">', f'<html lang="{lang}">', 1)
     for name, part in parts.items():
         made = made.replace(f"{{{{{name}}}}}", part, 1)
     return made

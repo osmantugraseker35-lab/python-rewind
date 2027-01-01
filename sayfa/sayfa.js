@@ -1,3 +1,4 @@
+import { inLanguage, pack, unpack } from './gecis.js';
 import { keeper } from './kayitlar.js';
 
 const find = (id) => document.getElementById(id);
@@ -175,10 +176,23 @@ share.addEventListener('click', async () => {
   setTimeout(() => (share.textContent = t('Bağlantıyı kopyala')), 2000);
 });
 
-const shared = await fromHash(location.hash);
-const last = draft();
-await choose(example.value);
-if (shared ?? last) {
+addEventListener('dil', () => pack(sessionStorage, { shown, writing: !form.hidden, recording, ...written() }));
+const carried = unpack(sessionStorage);
+const shared = carried ? null : await fromHash(location.hash);
+const last = carried ? null : draft();
+await choose(carried?.shown || example.value);
+if (carried && !carried.shown) {
+  title(t('Senin yazdığın'));
+  edit(carried);
+  if (!carried.writing && carried.recording) {
+    show(false);
+    open(inLanguage(carried.recording, document.documentElement.lang));
+  } else if (!carried.writing) {
+    say(t('Çalıştırınca kaydı açılır.'));
+  }
+} else if (carried?.writing) {
+  edit(written());
+} else if (shared ?? last) {
   title(shared ? t('Paylaşılan program') : t('Son yazdığın'));
   edit(shared ?? last);
   say(t('Çalıştırınca kaydı açılır.'));
