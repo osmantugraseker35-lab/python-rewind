@@ -78,7 +78,7 @@ const written = () => ({ source: code.value, input: input.value });
 const kept = keeper({
   key: 'gerisar',
   extension: '.py',
-  accept: '.py,.txt,text/plain',
+  accept: '.py,.kdv,.txt,text/plain',
   suggest: t('programım'),
   current: written,
   open: (program, name) => {

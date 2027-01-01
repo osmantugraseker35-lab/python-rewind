@@ -180,3 +180,15 @@ def test_usage_errors_in_turkish(tmp_path: Path) -> None:
     assert "gerisar: hata: şu argümanlar gerekli: program" in failed.stderr
     assert "usage:" not in failed.stderr and "error:" not in failed.stderr
     assert "--adim: bir değer bekliyor" in run(tmp_path, "--lang", "tr", "--adim").stderr
+
+
+def test_kdv_file_with_bom_turkish_name_and_input(tmp_path: Path) -> None:
+    source = 'ad = input()\nprint("Merhaba", ad)\n1 / 0\n'
+    (tmp_path / "bölme programı.kdv").write_text(source, encoding="utf-8-sig", newline="\n")
+    command = [sys.executable, "-X", "utf8", "-m", "gerisar", "bölme programı.kdv"]
+    result = subprocess.run(
+        command, cwd=tmp_path, input="Ece\n", capture_output=True, text=True, encoding="utf-8", timeout=60
+    )
+    assert result.returncode == 1 and result.stdout == "Merhaba Ece\n", result.stderr
+    assert "bölme programı.kdv" in result.stderr and "1 / 0" in result.stderr
+    assert read(tmp_path / "bölme programı.gerisar.html")["files"] == [{"name": "bölme programı.kdv", "source": source}]

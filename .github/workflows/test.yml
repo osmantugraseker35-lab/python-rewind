@@ -42,7 +42,7 @@ jobs:
         working-directory: sayfa
       - run: uv run --locked python sayfa/kur.py
       - run: node sayfa/dene.mjs
-      - run: node --test sayfa/dil.test.mjs sayfa/gecis.test.mjs
+      - run: node --test sayfa/dil.test.mjs sayfa/gecis.test.mjs sayfa/kayitlar.test.mjs
       - uses: actions/upload-pages-artifact@v5
         with:
           path: dist-sayfa

@@ -25,6 +25,8 @@ export function keeper({ key, extension, accept, suggest, current, open, toFile,
   const english = document.documentElement.lang === 'en';
   const prefix = `${key}-kayit:`;
   let name = null;
+  /** İndirilen dosyanın uzantısı: açılan .kdv ise öyle kalır. */
+  let suffix = extension;
   /** Açılan ya da kaydedilen son hâl. Ekrandaki bundan farklıysa kaydedilmemiştir. */
   let settled = null;
   const now = () => JSON.stringify(current());
@@ -71,7 +73,7 @@ export function keeper({ key, extension, accept, suggest, current, open, toFile,
   const download = () => {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([toFile(current())], { type: 'text/plain' }));
-    link.download = `${(name ?? suggest).replaceAll(/[\\/:*?"<>|]/g, '-')}${extension}`;
+    link.download = `${(name ?? suggest).replaceAll(/[\\/:*?"<>|]/g, '-')}${suffix}`;
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   };
@@ -127,8 +129,9 @@ export function keeper({ key, extension, accept, suggest, current, open, toFile,
       ),
     );
   };
-  const settle = (as) => {
+  const settle = (as, file = '') => {
     name = as;
+    suffix = /\.kdv$/i.test(file) ? '.kdv' : extension;
     settled = now();
   };
 
@@ -141,7 +144,7 @@ export function keeper({ key, extension, accept, suggest, current, open, toFile,
     const text = await file.text();
     leave(() => {
       open(fromFile(text), file.name);
-      settle(null);
+      settle(null, file.name);
     });
   };
   picker.addEventListener('change', () => {

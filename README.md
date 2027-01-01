@@ -37,6 +37,8 @@ gerisar --open program.py          # opens it in the browser when done
 gerisar -m package.module
 ```
 
+`.kdv` files from [Kodevi](https://github.com/Umvtt/kodevi), a separate program that belongs to someone else, open and record like `.py` files. Recording a file runs it, so only do that with files you trust.
+
 The program runs as usual: its arguments, output, traceback and exit code do not change. The HTML that comes out is a single file, needs no server, and you can send it to someone.
 
 | Option | |
@@ -165,6 +167,8 @@ gerisar program.py arg1 arg2     # program.gerisar.html yazar
 gerisar --ac program.py          # bitince tarayıcıda açar
 gerisar -m paket.modul
 ```
+
+[Kodevi](https://github.com/Umvtt/kodevi) ayrı ve başkasına ait bir programdır; onun `.kdv` dosyaları da `.py` dosyaları gibi açılır ve kaydı alınır. Kayıt almak dosyayı çalıştırır, yalnızca güvendiğin dosyada kullan.
 
 Program her zamanki gibi çalışır: argümanları, çıktısı, hata dökümü ve çıkış kodu değişmez. Çıkan HTML tek dosyadır, sunucu istemez, birine gönderebilirsin.
 
